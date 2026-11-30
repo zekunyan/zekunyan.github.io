@@ -38,18 +38,23 @@
 &lt;h2 id="十组对照分别快在哪"&gt;&lt;a href="#%e5%8d%81%e7%bb%84%e5%af%b9%e7%85%a7%e5%88%86%e5%88%ab%e5%bf%ab%e5%9c%a8%e5%93%aa" class="header-anchor"&gt;&lt;/a&gt;十组对照，分别快在哪
 &lt;/h2&gt;&lt;h3 id="ripgrep--重写-grep"&gt;&lt;a href="#ripgrep--%e9%87%8d%e5%86%99-grep" class="header-anchor"&gt;&lt;/a&gt;ripgrep — 重写 grep
 &lt;/h3&gt;&lt;p&gt;快在：并行 + 少搜。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 8 · ripgrep 搜得快，靠两点" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/ripgrep.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;多线程同时扫文件，核越多越占便宜。另一半是根本不搜没用的文件：默认跳过 .gitignore、隐藏文件和二进制。&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;grep -r&lt;/code&gt; 换成 &lt;code&gt;rg&lt;/code&gt;，习惯几乎不用改。快不全靠语言。&lt;/p&gt;
 &lt;h3 id="uv--ruff--重写-python-工具链"&gt;&lt;a href="#uv--ruff--%e9%87%8d%e5%86%99-python-%e5%b7%a5%e5%85%b7%e9%93%be" class="header-anchor"&gt;&lt;/a&gt;uv + Ruff — 重写 Python 工具链
 &lt;/h3&gt;&lt;p&gt;快在：启动。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 9 · uv + Ruff 的启动成本" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/uv-ruff.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;命令越小，启动占比越高。换成原生二进制后，装包和检查接近即时。&lt;/p&gt;
 &lt;p&gt;接口兼容 pip 命令和 Flake8 规则编号。慢的不是求解算法，是启动。&lt;/p&gt;
 &lt;h3 id="swc--重写-babel-的位置"&gt;&lt;a href="#swc--%e9%87%8d%e5%86%99-babel-%e7%9a%84%e4%bd%8d%e7%bd%ae" class="header-anchor"&gt;&lt;/a&gt;SWC — 重写 Babel 的位置
 &lt;/h3&gt;&lt;p&gt;快在：执行。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 10 · SWC 的转译流水线" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/swc.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;转译是纯计算。Babel 在 Node 里解释执行，SWC 是原生代码，差距直接出来，快一个量级。&lt;/p&gt;
 &lt;p&gt;已被 Next.js 等工具链内置。很多人用上了，自己都不知道。&lt;/p&gt;
 &lt;h3 id="zed--不是重写是从零做"&gt;&lt;a href="#zed--%e4%b8%8d%e6%98%af%e9%87%8d%e5%86%99%e6%98%af%e4%bb%8e%e9%9b%b6%e5%81%9a" class="header-anchor"&gt;&lt;/a&gt;Zed — 不是重写，是从零做
 &lt;/h3&gt;&lt;p&gt;快在：启动 + 内存。&lt;/p&gt;
+&lt;p&gt;不用 Electron
+&lt;img alt="图 11 · Zed 不带浏览器运行时" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/zed.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;不用 Electron，自研 GPU 渲染。打开接近即时，占用小得多。&lt;/p&gt;
 &lt;p&gt;代价：插件生态要慢慢追。证明了慢就在运行时这一层。&lt;/p&gt;
 &lt;h3 id="openidea--按-idea-的用法重做一遍"&gt;&lt;a href="#openidea--%e6%8c%89-idea-%e7%9a%84%e7%94%a8%e6%b3%95%e9%87%8d%e5%81%9a%e4%b8%80%e9%81%8d" class="header-anchor"&gt;&lt;/a&gt;OpenIDEA — 按 IDEA 的用法重做一遍
@@ -59,10 +64,13 @@
 &lt;p&gt;代价：还在 0.1.x，插件生态没法和 IDEA 比。先证明方向，不等于能无痛替换。&lt;/p&gt;
 &lt;h3 id="ruffle--重写-flash-player"&gt;&lt;a href="#ruffle--%e9%87%8d%e5%86%99-flash-player" class="header-anchor"&gt;&lt;/a&gt;Ruffle — 重写 Flash Player
 &lt;/h3&gt;&lt;p&gt;特别在：安全。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 12 · Ruffle 不为快，为安全" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/ruffle.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;这一组不比速度。Flash 停更了，老内容还要能打开。选 Rust 是为了内存安全，把一整类漏洞关在门外。&lt;/p&gt;
 &lt;p&gt;重写不全为快。有时是为了让停更产品安全地继续可用。&lt;/p&gt;
 &lt;h3 id="polars--换个问法重做-dataframe"&gt;&lt;a href="#polars--%e6%8d%a2%e4%b8%aa%e9%97%ae%e6%b3%95%e9%87%8d%e5%81%9a-dataframe" class="header-anchor"&gt;&lt;/a&gt;Polars — 换个问法重做 DataFrame
 &lt;/h3&gt;&lt;p&gt;快在：并行。&lt;/p&gt;
+&lt;p&gt;pandas
+&lt;img alt="图 13 · Polars 用满多核" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/polars.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;pandas 受 GIL 限制，基本单线程。Polars 默认多线程 + lazy 先优化再跑。数据越大，差距越大。&lt;/p&gt;
 &lt;p&gt;代价：接口像、语义不同，迁移要改代码。没被卡住，就别迁。&lt;/p&gt;
 &lt;h3 id="arke--重做-windows-资源管理器"&gt;&lt;a href="#arke--%e9%87%8d%e5%81%9a-windows-%e8%b5%84%e6%ba%90%e7%ae%a1%e7%90%86%e5%99%a8" class="header-anchor"&gt;&lt;/a&gt;Arke — 重做 Windows 资源管理器
@@ -72,6 +80,7 @@
 &lt;p&gt;本地索引走 NTFS MFT，搜文件基本即时。这里的快是「永不假死」。&lt;/p&gt;
 &lt;h3 id="argus--重做-windows-任务管理器"&gt;&lt;a href="#argus--%e9%87%8d%e5%81%9a-windows-%e4%bb%bb%e5%8a%a1%e7%ae%a1%e7%90%86%e5%99%a8" class="header-anchor"&gt;&lt;/a&gt;Argus — 重做 Windows 任务管理器
 &lt;/h3&gt;&lt;p&gt;快在：启动 + 占用小。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 14 · Argus 系统卡住时先起来" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/argus.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;系统卡住时，你需要它先起来。Rust 直调系统接口取数，GPUI 按刷新率重绘图表。给得比自带版细，自己还更轻：安装包约 9 MB，还能直接接管 Ctrl+Shift+Esc。&lt;/p&gt;
 &lt;p&gt;和 Arke 一条线：原生取数、GPU 渲染、单个 exe，不带运行时。&lt;/p&gt;
 &lt;h3 id="rust-anything--把重写本身做成工具"&gt;&lt;a href="#rust-anything--%e6%8a%8a%e9%87%8d%e5%86%99%e6%9c%ac%e8%ba%ab%e5%81%9a%e6%88%90%e5%b7%a5%e5%85%b7" class="header-anchor"&gt;&lt;/a&gt;rust-anything — 把「重写」本身做成工具
