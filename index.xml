@@ -3,7 +3,7 @@
 &lt;h2 id="前言"&gt;&lt;a href="#%e5%89%8d%e8%a8%80" class="header-anchor"&gt;&lt;/a&gt;前言
 &lt;/h2&gt;&lt;p&gt;变化是慢慢发生的。先是命令行，后来是编辑器，现在连系统软件都开始了。&lt;/p&gt;
 &lt;p&gt;&lt;img alt="图 1 · 从命令行到桌面软件，重写的范围一直在扩大" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/scope-expanding.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;单个看是巧合，连起来看是一条线。大家都说「快」，但不是同一种快：回车即出是启动快，大文件才拉开是并行快，不再突然卡是没有 GC 停顿。&lt;/p&gt;
+&lt;p&gt;单个看是巧合，连起来看是一条线。大家都说「快」，但不是同一种快：命令一敲就出结果，是启动快，大文件才拉开是并行快，不再突然卡是没有 GC 停顿。&lt;/p&gt;
 &lt;p&gt;老工具的慢，大多不在算法。慢在三处：解释器启动、运行时开销、单线程。Rust 把这三处一起换掉了。算法还是那个算法，快的是算法之外的部分。&lt;/p&gt;
 &lt;p&gt;本文不讲 Rust 语法。&lt;/p&gt;
 &lt;h2 id="老工具慢慢的不是算法"&gt;&lt;a href="#%e8%80%81%e5%b7%a5%e5%85%b7%e6%85%a2%e6%85%a2%e7%9a%84%e4%b8%8d%e6%98%af%e7%ae%97%e6%b3%95" class="header-anchor"&gt;&lt;/a&gt;老工具慢，慢的不是算法
