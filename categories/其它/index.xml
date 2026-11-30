@@ -9,7 +9,7 @@
 &lt;h2 id="老工具慢慢的不是算法"&gt;&lt;a href="#%e8%80%81%e5%b7%a5%e5%85%b7%e6%85%a2%e6%85%a2%e7%9a%84%e4%b8%8d%e6%98%af%e7%ae%97%e6%b3%95" class="header-anchor"&gt;&lt;/a&gt;老工具慢，慢的不是算法
 &lt;/h2&gt;&lt;p&gt;核心算法早就成熟了。让人等的地方在别处。&lt;/p&gt;
 &lt;p&gt;&lt;img alt="图 2 · 任务本身几毫秒，启动却占大头" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/short-command-time.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;任务越短，启动占比越高。搜索、lint 一天敲几十次，每次都在重复付启动的钱。&lt;/p&gt;
+&lt;p&gt;任务越短，启动占比越高。搜索、lint 一天敲几十次，每次都要先等一遍启动。&lt;/p&gt;
 &lt;p&gt;时间都花在哪了：&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;先拉起解释器，再加载一串模块&lt;/li&gt;
@@ -39,11 +39,11 @@
 &lt;/h2&gt;&lt;h3 id="ripgrep--重写-grep"&gt;&lt;a href="#ripgrep--%e9%87%8d%e5%86%99-grep" class="header-anchor"&gt;&lt;/a&gt;ripgrep — 重写 grep
 &lt;/h3&gt;&lt;p&gt;快在：并行 + 少搜。&lt;/p&gt;
 &lt;p&gt;&lt;img alt="图 8 · ripgrep 搜得快，靠两点" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/ripgrep.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;多线程同时扫文件，核越多越占便宜。另一半是根本不搜没用的文件：默认跳过 .gitignore、隐藏文件和二进制。&lt;/p&gt;
+&lt;p&gt;多线程同时扫文件，核越多越快。另一半是根本不搜没用的文件：默认跳过 .gitignore、隐藏文件和二进制。&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;grep -r&lt;/code&gt; 换成 &lt;code&gt;rg&lt;/code&gt;，习惯几乎不用改。快不全靠语言。&lt;/p&gt;
 &lt;h3 id="uv--ruff--重写-python-工具链"&gt;&lt;a href="#uv--ruff--%e9%87%8d%e5%86%99-python-%e5%b7%a5%e5%85%b7%e9%93%be" class="header-anchor"&gt;&lt;/a&gt;uv + Ruff — 重写 Python 工具链
 &lt;/h3&gt;&lt;p&gt;快在：启动。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 9 · uv + Ruff 的启动成本" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/uv-ruff.png" width="2400"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 9 · uv + Ruff 的启动开销" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/uv-ruff.png" width="2400"&gt;&lt;/p&gt;
 &lt;p&gt;命令越小，启动占比越高。换成原生二进制后，装包和检查接近即时。&lt;/p&gt;
 &lt;p&gt;接口兼容 pip 命令和 Flake8 规则编号。慢的不是求解算法，是启动。&lt;/p&gt;
 &lt;h3 id="swc--重写-babel-的位置"&gt;&lt;a href="#swc--%e9%87%8d%e5%86%99-babel-%e7%9a%84%e4%bd%8d%e7%bd%ae" class="header-anchor"&gt;&lt;/a&gt;SWC — 重写 Babel 的位置
@@ -170,7 +170,7 @@
 &lt;li&gt;&lt;strong&gt;对照通过才算完&lt;/strong&gt;。同一批输入，新旧输出逐项比对。不一致的地方要么修掉，要么明说这里就是不兼容。&lt;/li&gt;
 &lt;/ol&gt;
 &lt;p&gt;这套做法最近已经有现成的工具了，就是上面案例里的 rust-anything：先录下原应用的行为，再让 Agent 逐块重写、逐块对照。它火起来，说明大家卡的都是同一个地方——翻译代码不难，难的是证明没改坏。&lt;/p&gt;
-&lt;p&gt;还有一个前提：换起来要便宜。&lt;/p&gt;
+&lt;p&gt;还有一个前提：换起来要省事。&lt;/p&gt;
 &lt;p&gt;换得动：命令、键位、习惯基本不动，下载一个文件直接替换。OpenIDEA 照 IDEA 键位、Arke 单 exe、Argus 顶替快捷键，都是这个路子。&lt;/p&gt;
 &lt;p&gt;换不动：要改脚本、改配置、重新学，哪怕快 10 倍，多数人也不动。老工具够用，而且大家都会用了。&lt;/p&gt;
 &lt;p&gt;迁移成本接近于零，是这些工具铺开的前提。&lt;/p&gt;
@@ -188,8 +188,8 @@
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;慢在别处&lt;/strong&gt;：网络、数据库、远端服务慢，客户端换什么都一样。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;逻辑天天变&lt;/strong&gt;：没定型就重写，等于同一件事写两遍。等稳定再动。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;价值在生态&lt;/strong&gt;：值钱的是插件，不是本体。生态搬不过来，人不会跟。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;成本要认&lt;/strong&gt;：所有权、生命周期是门槛，编译也慢。大项目先想好谁维护。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;价值在生态&lt;/strong&gt;：真正重要的是插件，不是本体。生态搬不过来，人不会跟。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;代价要认&lt;/strong&gt;：所有权、生命周期是门槛，编译也慢。大项目先想好谁维护。&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;慢不在客户端这一层，换语言解决不了。慢在启动、内存、并行，才对症。&lt;/p&gt;
 &lt;h2 id="总结"&gt;&lt;a href="#%e6%80%bb%e7%bb%93" class="header-anchor"&gt;&lt;/a&gt;总结
