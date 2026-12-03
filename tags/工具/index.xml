@@ -1,229 +1,250 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>工具 on 土土哥的技术 Blog</title><link>https://tutuge.me/tags/%E5%B7%A5%E5%85%B7/</link><description>Recent content in 工具 on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Mon, 30 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/tags/%E5%B7%A5%E5%85%B7/index.xml" rel="self" type="application/rss+xml"/><item><title>Rust 重写老工具，快到底快在哪</title><link>https://tutuge.me/2026/11/30/rust-rewrite-old-tools/</link><pubDate>Mon, 30 Nov 2026 02:15:20 +0000</pubDate><guid>https://tutuge.me/2026/11/30/rust-rewrite-old-tools/</guid><description>&lt;img src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/cover.png" alt="Featured image of post Rust 重写老工具，快到底快在哪" /&gt;&lt;p&gt;grep、pip、Babel、IDEA、资源管理器、任务管理器，这些工具我们用了很多年，最近几年一个接一个被 Rust 重写，大家的说法都是「快」。但快是个很笼统的词：有的是启动快，有的是跑起来快，有的是界面终于不卡了。这篇就把「快」拆开看——老工具到底慢在哪，重写之后又快在哪。&lt;/p&gt;
-&lt;p&gt;数字是各项目自己公布的，只看量级，没做独立跑分复核。&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>工具 on 土土哥的技术 Blog</title><link>https://tutuge.me/tags/%E5%B7%A5%E5%85%B7/</link><description>Recent content in 工具 on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Mon, 30 Nov 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/tags/%E5%B7%A5%E5%85%B7/index.xml" rel="self" type="application/rss+xml"/><item><title>Why Rust Anything? 为什么大家都在用 Rust 重写</title><link>https://tutuge.me/2026/11/30/rust-rewrite-old-tools/</link><pubDate>Mon, 30 Nov 2026 02:15:20 +0000</pubDate><guid>https://tutuge.me/2026/11/30/rust-rewrite-old-tools/</guid><description>&lt;img src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/cover.png" alt="Featured image of post Why Rust Anything? 为什么大家都在用 Rust 重写" /&gt;&lt;p&gt;我每天用的命令行工具，这两年换了一大半。搜代码、装包、打包、格式化，名字还是那些名字，背后已经换成了 Rust 重新写的版本。换完之后最明显的感受不是某个跑分变高了，而是命令一敲就出结果，大仓库也不再卡在半路。&lt;/p&gt;
+&lt;p&gt;前段时间我把这件事整理成了一次团队分享，讲完之后发现，分享版为了照顾不熟 Rust 的同事，讲得偏教学。博客版我重新写一遍：不教 Rust 语法，只拆一件事，&lt;strong&gt;老工具到底慢在哪，换成 Rust 之后又快在哪，哪些场景值得换、哪些不值得&lt;/strong&gt;。&lt;/p&gt;
+&lt;p&gt;数字是各项目自己公布的，只看量级，我没做独立跑分复核。&lt;/p&gt;
 &lt;h2 id="前言"&gt;&lt;a href="#%e5%89%8d%e8%a8%80" class="header-anchor"&gt;&lt;/a&gt;前言
-&lt;/h2&gt;&lt;p&gt;变化是慢慢发生的。先是命令行，后来是编辑器，现在连系统软件都开始了。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 1 · 从命令行到桌面软件，重写的范围一直在扩大" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/scope-expanding.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;单个看是巧合，连起来看是一条线。大家都说「快」，但不是同一种快：命令一敲就出结果，是启动快，大文件才拉开是并行快，不再突然卡是没有 GC 停顿。&lt;/p&gt;
-&lt;p&gt;老工具的慢，大多不在算法。慢在三处：解释器启动、运行时开销、单线程。Rust 把这三处一起换掉了。算法还是那个算法，快的是算法之外的部分。&lt;/p&gt;
-&lt;p&gt;本文不讲 Rust 语法。&lt;/p&gt;
-&lt;h2 id="老工具慢慢的不是算法"&gt;&lt;a href="#%e8%80%81%e5%b7%a5%e5%85%b7%e6%85%a2%e6%85%a2%e7%9a%84%e4%b8%8d%e6%98%af%e7%ae%97%e6%b3%95" class="header-anchor"&gt;&lt;/a&gt;老工具慢，慢的不是算法
-&lt;/h2&gt;&lt;p&gt;核心算法早就成熟了。让人等的地方在别处。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 2 · 任务本身几毫秒，启动却占大头" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/short-command-time.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;任务越短，启动占比越高。搜索、lint 一天敲几十次，每次都要先等一遍启动。&lt;/p&gt;
-&lt;p&gt;时间都花在哪了：&lt;/p&gt;
+&lt;/h2&gt;&lt;p&gt;变化是慢慢发生的。先是命令行，后来是编辑器，现在连系统软件都开始了。单个看是巧合，连起来看是一条线。&lt;/p&gt;
+&lt;p&gt;大家都说换成 Rust 之后快，但不是同一种快。命令一敲就出结果，是启动快；文件越多差距越大，是并行快；不再每隔几分钟卡一下，是没有 GC 停顿。把这几种快混在一起谈，很容易得出「换语言就自动变快」的错觉。&lt;/p&gt;
+&lt;p&gt;我自己的判断先放在前面：&lt;strong&gt;老工具的慢，大多不在算法。慢在算法之外的部分，解释器启动、运行时开销、只能单线程跑。Rust 换掉的正是这三处，所以效果才大。&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;本文不讲 Rust 语法，也不手把手教迁移。只看案例，拆原因。&lt;/p&gt;
+&lt;h2 id="问题工具为什么慢大多不是算法不行"&gt;&lt;a href="#%e9%97%ae%e9%a2%98%e5%b7%a5%e5%85%b7%e4%b8%ba%e4%bb%80%e4%b9%88%e6%85%a2%e5%a4%a7%e5%a4%9a%e4%b8%8d%e6%98%af%e7%ae%97%e6%b3%95%e4%b8%8d%e8%a1%8c" class="header-anchor"&gt;&lt;/a&gt;问题：工具为什么慢，大多不是算法不行
+&lt;/h2&gt;&lt;p&gt;核心算法早就成熟了。搜索、打包、格式化，思路几十年没大变。让人等的地方在别处：程序在做正事之外，还要做很多额外工作。边运行边翻译，定期停下来回收内存，先把运行环境启动起来，这些时间都算在用户头上。&lt;/p&gt;
+&lt;p&gt;下面这张图把不同语言的额外工作画出来。任务本身可能只要几毫秒，额外工作却占了大头。搜索、lint 这种一天敲几十次的短命令，感受最明显。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 1 · 不同语言的额外工作对比：解释器、GC、启动开销各占多少" class="gallery-image" data-flex-basis="831px" data-flex-grow="346" height="544" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/fig1-runtime-overhead-v2.png" width="1884"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 1 要表达的是：Rust 和 C 一样直接跑机器码，区别在最后一格。C 靠人小心别写错，Rust 靠编译器在运行之前先检查。图中比例只是示意，不是实测。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;顺带说一个数字。微软和 Chrome 团队都统计过，严重安全问题里大约七成和内存用错有关，比如用了已经释放的内存。Rust 主要解决的正是这一类问题。这也是为什么很多重写不只图快，也图稳。&lt;/p&gt;
+&lt;p&gt;还有两个很实际的体验差别。一是打开就能开始做任务，不用等环境启动，也不用等自动清理程序初始化。二是最后只生成一个 binary 文件，拷到哪台机器上都能跑，不用让对方先装一堆环境，也不用担心版本对不上。&lt;/p&gt;
+&lt;h2 id="先划边界这篇不讲什么"&gt;&lt;a href="#%e5%85%88%e5%88%92%e8%be%b9%e7%95%8c%e8%bf%99%e7%af%87%e4%b8%8d%e8%ae%b2%e4%bb%80%e4%b9%88" class="header-anchor"&gt;&lt;/a&gt;先划边界：这篇不讲什么
+&lt;/h2&gt;&lt;p&gt;先说清范围，免得读到一半发现货不对版。&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;先拉起解释器，再加载一串模块&lt;/li&gt;
-&lt;li&gt;代码逐行解释执行，热点跑不满&lt;/li&gt;
-&lt;li&gt;GC 定期停下来回收内存&lt;/li&gt;
-&lt;li&gt;多核 CPU 只用得上一个核&lt;/li&gt;
-&lt;li&gt;运行时加依赖，内存底子就大&lt;/li&gt;
+&lt;li&gt;不讲 Rust 语法和所有权规则的细节。后面只用大白话讲三个特点，够看懂案例就行。&lt;/li&gt;
+&lt;li&gt;不给出「所有老代码都该重写」的结论。普通后台系统慢在数据库和网络，换语言没用，后面限制一节会单独说。&lt;/li&gt;
+&lt;li&gt;数字只看量级。各项目挑自己最擅长的场景测，实际使用时打个对折看更稳妥。&lt;/li&gt;
+&lt;li&gt;rust-anything 一节讲的是迁移工具，不是又一个重写产品。它解决的是重写过程怎么控制风险，和前面六个案例不是一类，单独看。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;重写后对应的变化：&lt;/p&gt;
+&lt;h2 id="方案rust-的三个关键特点"&gt;&lt;a href="#%e6%96%b9%e6%a1%88rust-%e7%9a%84%e4%b8%89%e4%b8%aa%e5%85%b3%e9%94%ae%e7%89%b9%e7%82%b9" class="header-anchor"&gt;&lt;/a&gt;方案：Rust 的三个关键特点
+&lt;/h2&gt;&lt;p&gt;不需要记住一堆术语。后面六个案例反复用到的，就是下面三点。&lt;/p&gt;
+&lt;p&gt;先用三十秒把三个词说清，后面就不用反复解释了。&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;原生二进制，点开就跑&lt;/li&gt;
-&lt;li&gt;提前编译成机器码，还能用上 SIMD&lt;/li&gt;
-&lt;li&gt;没有 GC，内存谁申请谁释放&lt;/li&gt;
-&lt;li&gt;多线程直接并行，核都用得上&lt;/li&gt;
-&lt;li&gt;不用带运行时，占用小一截&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;GC&lt;/strong&gt;：自动清理程序，负责定期回收内存。Java、Go、Python 都有。省心，但清理时会让程序短暂变慢。后面 Discord 的案例就卡在这里。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Runtime&lt;/strong&gt;：程序运行时还要带着的一套帮手。比如 Python 程序要先启动翻译器。帮手越多，启动越慢，额外工作越多。Rust 几乎不带帮手。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Binary&lt;/strong&gt;：可以直接运行的一个文件。Rust 最后生成一个 binary，不用先装 Python 或 Java 环境就能跑。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;这五项没有一项是算法问题。所以光说「换成 Rust 就快了」没说到点子上——要看慢具体慢在哪一项，重写是不是正好治这一项。&lt;/p&gt;
-&lt;p&gt;要求很朴素：敲下去马上出、大文件别卡、多核别闲着。下面按三处逐个看。&lt;/p&gt;
-&lt;h2 id="快主要快在三个地方"&gt;&lt;a href="#%e5%bf%ab%e4%b8%bb%e8%a6%81%e5%bf%ab%e5%9c%a8%e4%b8%89%e4%b8%aa%e5%9c%b0%e6%96%b9" class="header-anchor"&gt;&lt;/a&gt;快，主要快在三个地方
-&lt;/h2&gt;&lt;p&gt;十个案例，快的来源就三处。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 3 · 快的三个来源" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/three-sources.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;一、&lt;strong&gt;启动快&lt;/strong&gt;。原生二进制，点开就跑，不用先起解释器 / JVM。代表：uv、Ruff、ripgrep、OpenIDEA。&lt;/p&gt;
-&lt;p&gt;二、&lt;strong&gt;内存稳&lt;/strong&gt;。占用小，不突然停顿，谁申请谁释放。代表：Ruffle、Zed、OpenIDEA、Argus。&lt;/p&gt;
-&lt;p&gt;三、&lt;strong&gt;并行快&lt;/strong&gt;。不受 GIL 限制，还能用 SIMD，文件越多差距越大。代表：ripgrep、Polars、Arke。&lt;/p&gt;
-&lt;p&gt;附带好处：重写后通常就一个文件，不用装运行时，下载就能跑。&lt;/p&gt;
-&lt;h2 id="十组对照分别快在哪"&gt;&lt;a href="#%e5%8d%81%e7%bb%84%e5%af%b9%e7%85%a7%e5%88%86%e5%88%ab%e5%bf%ab%e5%9c%a8%e5%93%aa" class="header-anchor"&gt;&lt;/a&gt;十组对照，分别快在哪
-&lt;/h2&gt;&lt;h3 id="ripgrep--重写-grep"&gt;&lt;a href="#ripgrep--%e9%87%8d%e5%86%99-grep" class="header-anchor"&gt;&lt;/a&gt;ripgrep — 重写 grep
-&lt;/h3&gt;&lt;p&gt;快在：并行 + 少搜。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 8 · ripgrep 搜得快，靠两点" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/ripgrep.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;多线程同时扫文件，核越多越快。另一半是根本不搜没用的文件：默认跳过 .gitignore、隐藏文件和二进制。&lt;/p&gt;
-&lt;p&gt;&lt;code&gt;grep -r&lt;/code&gt; 换成 &lt;code&gt;rg&lt;/code&gt;，习惯几乎不用改。快不全靠语言。&lt;/p&gt;
-&lt;h3 id="uv--ruff--重写-python-工具链"&gt;&lt;a href="#uv--ruff--%e9%87%8d%e5%86%99-python-%e5%b7%a5%e5%85%b7%e9%93%be" class="header-anchor"&gt;&lt;/a&gt;uv + Ruff — 重写 Python 工具链
-&lt;/h3&gt;&lt;p&gt;快在：启动。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 9 · uv + Ruff 的启动开销" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/uv-ruff.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;命令越小，启动占比越高。换成原生二进制后，装包和检查接近即时。&lt;/p&gt;
-&lt;p&gt;接口兼容 pip 命令和 Flake8 规则编号。慢的不是求解算法，是启动。&lt;/p&gt;
-&lt;h3 id="swc--重写-babel-的位置"&gt;&lt;a href="#swc--%e9%87%8d%e5%86%99-babel-%e7%9a%84%e4%bd%8d%e7%bd%ae" class="header-anchor"&gt;&lt;/a&gt;SWC — 重写 Babel 的位置
-&lt;/h3&gt;&lt;p&gt;快在：执行。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 10 · SWC 的转译流水线" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/swc.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;转译是纯计算。Babel 在 Node 里解释执行，SWC 是原生代码，差距直接出来，快一个量级。&lt;/p&gt;
-&lt;p&gt;已被 Next.js 等工具链内置。很多人用上了，自己都不知道。&lt;/p&gt;
-&lt;h3 id="zed--不是重写是从零做"&gt;&lt;a href="#zed--%e4%b8%8d%e6%98%af%e9%87%8d%e5%86%99%e6%98%af%e4%bb%8e%e9%9b%b6%e5%81%9a" class="header-anchor"&gt;&lt;/a&gt;Zed — 不是重写，是从零做
-&lt;/h3&gt;&lt;p&gt;快在：启动 + 内存。&lt;/p&gt;
-&lt;p&gt;不用 Electron
-&lt;img alt="图 11 · Zed 不带浏览器运行时" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/zed.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;不用 Electron，自研 GPU 渲染。打开接近即时，占用小得多。&lt;/p&gt;
-&lt;p&gt;代价：插件生态要慢慢追。证明了慢就在运行时这一层。&lt;/p&gt;
-&lt;h3 id="openidea--按-idea-的用法重做一遍"&gt;&lt;a href="#openidea--%e6%8c%89-idea-%e7%9a%84%e7%94%a8%e6%b3%95%e9%87%8d%e5%81%9a%e4%b8%80%e9%81%8d" class="header-anchor"&gt;&lt;/a&gt;OpenIDEA — 按 IDEA 的用法重做一遍
-&lt;/h3&gt;&lt;p&gt;快在：启动 + 内存。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 4 · OpenIDEA 打开 freqtrade 的对照" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/openidea-compare.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;键位、工具窗口、Search Everywhere 都保留，60+ 语言全套都在。变的只有底子：不用 JVM。&lt;/p&gt;
-&lt;p&gt;代价：还在 0.1.x，插件生态没法和 IDEA 比。先证明方向，不等于能无痛替换。&lt;/p&gt;
-&lt;h3 id="ruffle--重写-flash-player"&gt;&lt;a href="#ruffle--%e9%87%8d%e5%86%99-flash-player" class="header-anchor"&gt;&lt;/a&gt;Ruffle — 重写 Flash Player
-&lt;/h3&gt;&lt;p&gt;特别在：安全。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 12 · Ruffle 不为快，为安全" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/ruffle.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;这一组不比速度。Flash 停更了，老内容还要能打开。选 Rust 是为了内存安全，把一整类漏洞关在门外。&lt;/p&gt;
-&lt;p&gt;重写不全为快。有时是为了让停更产品安全地继续可用。&lt;/p&gt;
-&lt;h3 id="polars--换个问法重做-dataframe"&gt;&lt;a href="#polars--%e6%8d%a2%e4%b8%aa%e9%97%ae%e6%b3%95%e9%87%8d%e5%81%9a-dataframe" class="header-anchor"&gt;&lt;/a&gt;Polars — 换个问法重做 DataFrame
-&lt;/h3&gt;&lt;p&gt;快在：并行。&lt;/p&gt;
-&lt;p&gt;pandas
-&lt;img alt="图 13 · Polars 用满多核" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/polars.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;pandas 受 GIL 限制，基本单线程。Polars 默认多线程 + lazy 先优化再跑。数据越大，差距越大。&lt;/p&gt;
-&lt;p&gt;代价：接口像、语义不同，迁移要改代码。没被卡住，就别迁。&lt;/p&gt;
-&lt;h3 id="arke--重做-windows-资源管理器"&gt;&lt;a href="#arke--%e9%87%8d%e5%81%9a-windows-%e8%b5%84%e6%ba%90%e7%ae%a1%e7%90%86%e5%99%a8" class="header-anchor"&gt;&lt;/a&gt;Arke — 重做 Windows 资源管理器
-&lt;/h3&gt;&lt;p&gt;快在：界面不卡。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 5 · Arke 的线程分工" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/arke-threads.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;老痛点：文件一多、网络盘连不上，整个窗口卡住。Arke 把耗时任务全放后台，界面线程只管滚动和输入。&lt;/p&gt;
-&lt;p&gt;本地索引走 NTFS MFT，搜文件基本即时。这里的快是「永不假死」。&lt;/p&gt;
-&lt;h3 id="argus--重做-windows-任务管理器"&gt;&lt;a href="#argus--%e9%87%8d%e5%81%9a-windows-%e4%bb%bb%e5%8a%a1%e7%ae%a1%e7%90%86%e5%99%a8" class="header-anchor"&gt;&lt;/a&gt;Argus — 重做 Windows 任务管理器
-&lt;/h3&gt;&lt;p&gt;快在：启动 + 占用小。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 14 · Argus 系统卡住时先起来" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/argus.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;系统卡住时，你需要它先起来。Rust 直调系统接口取数，GPUI 按刷新率重绘图表。给得比自带版细，自己还更轻：安装包约 9 MB，还能直接接管 Ctrl+Shift+Esc。&lt;/p&gt;
-&lt;p&gt;和 Arke 一条线：原生取数、GPU 渲染、单个 exe，不带运行时。&lt;/p&gt;
-&lt;h3 id="rust-anything--把重写本身做成工具"&gt;&lt;a href="#rust-anything--%e6%8a%8a%e9%87%8d%e5%86%99%e6%9c%ac%e8%ba%ab%e5%81%9a%e6%88%90%e5%b7%a5%e5%85%b7" class="header-anchor"&gt;&lt;/a&gt;rust-anything — 把「重写」本身做成工具
-&lt;/h3&gt;&lt;p&gt;解决：怎么证明没改坏。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 6 · rust-anything 的重写闭环" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/rust-anything-loop.png" width="2400"&gt;&lt;/p&gt;
-&lt;p&gt;先录老应用的真实行为，再让 Agent 逐块改，改一块验一块。&lt;/p&gt;
-&lt;p&gt;难的不是翻译代码，是证明新版和老版做的是同一件事。&lt;/p&gt;
+&lt;h3 id="特点一一块数据同一时间只能一个人改"&gt;&lt;a href="#%e7%89%b9%e7%82%b9%e4%b8%80%e4%b8%80%e5%9d%97%e6%95%b0%e6%8d%ae%e5%90%8c%e4%b8%80%e6%97%b6%e9%97%b4%e5%8f%aa%e8%83%bd%e4%b8%80%e4%b8%aa%e4%ba%ba%e6%94%b9" class="header-anchor"&gt;&lt;/a&gt;特点一：一块数据，同一时间只能一个人改
+&lt;/h3&gt;&lt;p&gt;这套规则叫 Ownership（所有权）。说白了就是，一块数据要么大家一起看，要么一个人改，不能又看又改。谁负责这块数据，谁在用完之后负责清理，不用等自动清理程序。用了已经清理掉的数据、两个任务同时改同一块数据，这类问题在还没运行的时候就会被编译器拦下。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 2 · Ownership 示意图：一个人负责、可以借看、要改只能一个人改" class="gallery-image" data-flex-basis="953px" data-flex-grow="397" height="474" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/fig2-ownership.png" width="1884"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 2 要表达的是：所有权不是一句口号，它同时解决了两件事。内存用错提前拦下，多任务同时改数据也提前拦下。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;代价是刚上手时经常被编译器拦住，写起来不顺。好处是很多最难查的问题在写代码阶段就没了，不用等到线上出事再定位。&lt;/p&gt;
+&lt;h3 id="特点二写法可以省事速度不会变慢"&gt;&lt;a href="#%e7%89%b9%e7%82%b9%e4%ba%8c%e5%86%99%e6%b3%95%e5%8f%af%e4%bb%a5%e7%9c%81%e4%ba%8b%e9%80%9f%e5%ba%a6%e4%b8%8d%e4%bc%9a%e5%8f%98%e6%85%a2" class="header-anchor"&gt;&lt;/a&gt;特点二：写法可以省事，速度不会变慢
+&lt;/h3&gt;&lt;p&gt;在很多语言里，代码写得越简洁、越通用，往往跑得越慢。Rust 不一样。简洁的写法在编译时会被展开成最直接的代码，最后跑起来和手写最原始的循环差不多快。&lt;/p&gt;
+&lt;p&gt;说白了，不用为了速度把代码写得很笨重。这一点对长期维护很重要。工具用很多年，代码总要改，改的时候不用在可读性和速度之间二选一。&lt;/p&gt;
+&lt;h3 id="特点三敢让多核同时跑任务"&gt;&lt;a href="#%e7%89%b9%e7%82%b9%e4%b8%89%e6%95%a2%e8%ae%a9%e5%a4%9a%e6%a0%b8%e5%90%8c%e6%97%b6%e8%b7%91%e4%bb%bb%e5%8a%a1" class="header-anchor"&gt;&lt;/a&gt;特点三：敢让多核同时跑任务
+&lt;/h3&gt;&lt;p&gt;现在的电脑都有很多核，但很多老程序不敢同时用，怕两个任务同时改同一块数据，改乱了。因为特点一已经提前拦住了这种冲突，Rust 程序就可以放心把工作拆开，同时跑。&lt;/p&gt;
+&lt;p&gt;很多案例变快，不是因为单个任务跑得更快，而是终于敢叫上所有核一起跑。Firefox 的案例就是最典型的例子。&lt;/p&gt;
+&lt;p&gt;另外两个常被提到的词，知道意思就行。SIMD 是让电脑一次处理一批数据，而不是一个一个处理，找关键词、处理文本时特别有用，ripgrep 就靠它。Cargo 是 Rust 自带的工具箱，管下载库、编译、测试，类似 npm 之于 JavaScript、pip 之于 Python，但把更多事情都包好了，新项目更容易维护。&lt;/p&gt;
+&lt;h2 id="实现六个重写案例先看总览再看细节"&gt;&lt;a href="#%e5%ae%9e%e7%8e%b0%e5%85%ad%e4%b8%aa%e9%87%8d%e5%86%99%e6%a1%88%e4%be%8b%e5%85%88%e7%9c%8b%e6%80%bb%e8%a7%88%e5%86%8d%e7%9c%8b%e7%bb%86%e8%8a%82" class="header-anchor"&gt;&lt;/a&gt;实现：六个重写案例，先看总览再看细节
+&lt;/h2&gt;&lt;p&gt;先看总览。每个案例主要靠哪一招，横着看一行就清楚，不用自己一个个总结。主力表示主要靠这招，辅助表示也用了一点，空白表示没靠这招。&lt;/p&gt;
 &lt;table&gt;
 	&lt;thead&gt;
 			&lt;tr&gt;
-					&lt;th&gt;工具&lt;/th&gt;
-					&lt;th&gt;替代谁&lt;/th&gt;
-					&lt;th&gt;主要快在哪&lt;/th&gt;
-					&lt;th&gt;一句话说明&lt;/th&gt;
+					&lt;th&gt;案例&lt;/th&gt;
+					&lt;th&gt;去掉 GC / 解释器运行时&lt;/th&gt;
+					&lt;th&gt;并行跑满多核&lt;/th&gt;
+					&lt;th&gt;SIMD&lt;/th&gt;
+					&lt;th&gt;算法与数据结构重做&lt;/th&gt;
+					&lt;th&gt;缓存复用&lt;/th&gt;
+					&lt;th&gt;native binary&lt;/th&gt;
+					&lt;th&gt;结果&lt;/th&gt;
 			&lt;/tr&gt;
 	&lt;/thead&gt;
 	&lt;tbody&gt;
 			&lt;tr&gt;
-					&lt;td&gt;ripgrep&lt;/td&gt;
-					&lt;td&gt;grep&lt;/td&gt;
-					&lt;td&gt;并行&lt;/td&gt;
-					&lt;td&gt;多线程扫文件，加上默认跳过不用搜的文件&lt;/td&gt;
+					&lt;td&gt;ripgrep，替代 grep 等搜索工具&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;最高约 10 倍&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
-					&lt;td&gt;uv / Ruff&lt;/td&gt;
-					&lt;td&gt;pip / Flake8 等&lt;/td&gt;
-					&lt;td&gt;启动&lt;/td&gt;
-					&lt;td&gt;省掉每次运行先起 Python 解释器的开销&lt;/td&gt;
+					&lt;td&gt;uv + Ruff，替代 pip 等 Python 工具&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;10–100 倍&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
-					&lt;td&gt;SWC&lt;/td&gt;
-					&lt;td&gt;Babel&lt;/td&gt;
-					&lt;td&gt;执行&lt;/td&gt;
-					&lt;td&gt;转译这种计算密集的任务，从解释执行换成原生代码&lt;/td&gt;
+					&lt;td&gt;Discord，一个 Go 服务改成 Rust&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;不再周期性卡顿&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
-					&lt;td&gt;Zed&lt;/td&gt;
-					&lt;td&gt;Electron 系编辑器&lt;/td&gt;
-					&lt;td&gt;启动 + 内存&lt;/td&gt;
-					&lt;td&gt;不带浏览器运行时，打开快、占用小&lt;/td&gt;
+					&lt;td&gt;Firefox 样式引擎，算页面样式的部分&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;终于能同时算&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
-					&lt;td&gt;OpenIDEA&lt;/td&gt;
-					&lt;td&gt;IntelliJ IDEA&lt;/td&gt;
-					&lt;td&gt;启动 + 内存&lt;/td&gt;
-					&lt;td&gt;保留 IDEA 的键位和工具窗口，跑分 1.1 秒可用、169 MB 内存&lt;/td&gt;
+					&lt;td&gt;前端打包工具，Rspack 等替代 webpack&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;主力&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;约 5–10 倍&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
-					&lt;td&gt;Ruffle&lt;/td&gt;
-					&lt;td&gt;Flash Player&lt;/td&gt;
-					&lt;td&gt;不是为快&lt;/td&gt;
-					&lt;td&gt;冲着内存安全去的，顺带让停更产品继续可用&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;Polars&lt;/td&gt;
-					&lt;td&gt;pandas&lt;/td&gt;
-					&lt;td&gt;并行&lt;/td&gt;
-					&lt;td&gt;默认多线程 + lazy 优化，不受 GIL 限制&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;Arke&lt;/td&gt;
-					&lt;td&gt;Windows 资源管理器&lt;/td&gt;
-					&lt;td&gt;界面不卡&lt;/td&gt;
-					&lt;td&gt;列表、缩略图、搜索全放后台线程，GPU 渲染，单个 exe&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;Argus&lt;/td&gt;
-					&lt;td&gt;Windows 任务管理器&lt;/td&gt;
-					&lt;td&gt;启动 + 内存&lt;/td&gt;
-					&lt;td&gt;Rust 直调系统接口，可接管 Ctrl+Shift+Esc，安装包约 9 MB&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;rust-anything&lt;/td&gt;
-					&lt;td&gt;各类现存应用&lt;/td&gt;
-					&lt;td&gt;不直接提速&lt;/td&gt;
-					&lt;td&gt;录制行为、逐块重写、对照验收，管的是别改坏&lt;/td&gt;
+					&lt;td&gt;Fish + Zed，命令行工具和编辑器&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;—&lt;/td&gt;
+					&lt;td&gt;辅助&lt;/td&gt;
+					&lt;td&gt;重点是好维护&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;表 1 · 十组里八组是冲着快去的，快法各不相同——有命令行、有开发工具，也有整天开着的 IDE 和系统软件；剩下两组提醒的是另外两件事——安全，和别把行为改坏。&lt;/p&gt;
-&lt;h2 id="快了还要证明行为没变"&gt;&lt;a href="#%e5%bf%ab%e4%ba%86%e8%bf%98%e8%a6%81%e8%af%81%e6%98%8e%e8%a1%8c%e4%b8%ba%e6%b2%a1%e5%8f%98" class="header-anchor"&gt;&lt;/a&gt;快了，还要证明行为没变
-&lt;/h2&gt;&lt;p&gt;最容易翻车的不是不够快，是悄悄把行为改了。&lt;/p&gt;
-&lt;p&gt;速度肉眼能看见，行为差异藏在细节里：默认值变了、边界处理不同，最后脚本输出对不上。所以要先录、再改、再对照。&lt;/p&gt;
-&lt;ol&gt;
-&lt;li&gt;&lt;strong&gt;先录行为，再动代码&lt;/strong&gt;。先把老工具的输入输出固定成可对照的样本，重写一块验一块，而不是全部写完再测。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;只重写最慢的部分&lt;/strong&gt;。慢通常集中在少数路径。先换最慢的那部分，其余保持原样，出问题的范围也小。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;对照通过才算完&lt;/strong&gt;。同一批输入，新旧输出逐项比对。不一致的地方要么修掉，要么明说这里就是不兼容。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;p&gt;这套做法最近已经有现成的工具了，就是上面案例里的 rust-anything：先录下原应用的行为，再让 Agent 逐块重写、逐块对照。它火起来，说明大家卡的都是同一个地方——翻译代码不难，难的是证明没改坏。&lt;/p&gt;
-&lt;p&gt;还有一个前提：换起来要省事。&lt;/p&gt;
-&lt;p&gt;换得动：命令、键位、习惯基本不动，下载一个文件直接替换。OpenIDEA 照 IDEA 键位、Arke 单 exe、Argus 顶替快捷键，都是这个路子。&lt;/p&gt;
-&lt;p&gt;换不动：要改脚本、改配置、重新学，哪怕快 10 倍，多数人也不动。老工具够用，而且大家都会用了。&lt;/p&gt;
-&lt;p&gt;迁移成本接近于零，是这些工具铺开的前提。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;# 原来&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;grep -rn &lt;span class="s2"&gt;&amp;#34;TODO&amp;#34;&lt;/span&gt; ./src
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;pip install -r requirements.txt
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;# 换成重写版：命令和习惯基本不动&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;rg &lt;span class="s2"&gt;&amp;#34;TODO&amp;#34;&lt;/span&gt; ./src &lt;span class="c1"&gt;# 默认已处理 .gitignore&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;uv pip install -r requirements.txt
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;示例只为说明接口兼容的形态，具体参数以各工具文档为准。&lt;/p&gt;
-&lt;h2 id="不是所有慢都能靠重写解决"&gt;&lt;a href="#%e4%b8%8d%e6%98%af%e6%89%80%e6%9c%89%e6%85%a2%e9%83%bd%e8%83%bd%e9%9d%a0%e9%87%8d%e5%86%99%e8%a7%a3%e5%86%b3" class="header-anchor"&gt;&lt;/a&gt;不是所有慢，都能靠重写解决
-&lt;/h2&gt;&lt;p&gt;先过一遍这张判断图，再决定动不动。&lt;/p&gt;
-&lt;p&gt;&lt;img alt="图 7 · 哪些情况别跟" class="gallery-image" data-flex-basis="360px" data-flex-grow="150" height="1600" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/when-not.png" width="2400"&gt;&lt;/p&gt;
+&lt;p&gt;看这张表只需要记住一句话：**没有哪个案例是换个语言就自动变快。**都是先找到原来卡在哪，是自动清理，是只能一个任务跑，还是做法本身绕，再对着问题改。最后一行几乎是空的，说明有些重写根本不是为了快，是为了以后好维护。&lt;/p&gt;
+&lt;h3 id="1-ripgrep搜代码快很多"&gt;&lt;a href="#1-ripgrep%e6%90%9c%e4%bb%a3%e7%a0%81%e5%bf%ab%e5%be%88%e5%a4%9a" class="header-anchor"&gt;&lt;/a&gt;1. ripgrep：搜代码快很多
+&lt;/h3&gt;&lt;p&gt;原来慢在哪：老工具一个文件一个文件慢慢搜，还会去搜一堆根本不用看的文件夹，比如依赖包和缓存目录。&lt;/p&gt;
+&lt;p&gt;改了什么：先跳过不用看的文件，多个文件同时搜，先快速找关键词大概在哪，再仔细确认。&lt;/p&gt;
+&lt;p&gt;关键一招：少做无用功，加上并行，加上 SIMD。作者公布的测试里，大仓库、全量搜索时差距最大，最高约 10 倍。搜一个小文件时差距不大，这个要先说清。&lt;/p&gt;
+&lt;h3 id="2-uv--ruffpython-工具变快"&gt;&lt;a href="#2-uv--ruffpython-%e5%b7%a5%e5%85%b7%e5%8f%98%e5%bf%ab" class="header-anchor"&gt;&lt;/a&gt;2. uv + Ruff：Python 工具变快
+&lt;/h3&gt;&lt;p&gt;原来慢在哪：这些工具本身是用 Python 写的，启动慢，只能慢慢排队跑任务。装包时还要一个个下载、一个个处理。&lt;/p&gt;
+&lt;p&gt;改了什么：换成 Rust 后启动快了，下载和处理可以同时跑，下载过的东西存起来，下次直接复用，不重复下载。&lt;/p&gt;
+&lt;p&gt;关键一招：去掉 Python 本身的额外工作，加上并行，加上缓存复用。项目公布的口径是 10–100 倍，已经缓存过时差距会更大。用法和老工具基本一样，换过来几乎无感，这一点对推广很重要。&lt;/p&gt;
+&lt;h3 id="3-discord不再每隔几分钟卡一下"&gt;&lt;a href="#3-discord%e4%b8%8d%e5%86%8d%e6%af%8f%e9%9a%94%e5%87%a0%e5%88%86%e9%92%9f%e5%8d%a1%e4%b8%80%e4%b8%8b" class="header-anchor"&gt;&lt;/a&gt;3. Discord：不再每隔几分钟卡一下
+&lt;/h3&gt;&lt;p&gt;原来慢在哪：平时很快，但大约每 2 分钟就会卡一下。原因是自动清理程序要处理的数据越来越多，清理一次就卡一次。&lt;/p&gt;
+&lt;p&gt;改了什么：Rust 不需要自动清理，用完就及时释放。所以没有定期卡一下这回事，延迟一直平稳。&lt;/p&gt;
+&lt;p&gt;关键一招：不是平均速度更快，而是最慢的那几次不再失控。对在线服务，用户感受到的往往就是最慢的那几次。来源是 Discord 工程博客（2020）。&lt;/p&gt;
+&lt;h3 id="4-firefox页面样式终于能同时算"&gt;&lt;a href="#4-firefox%e9%a1%b5%e9%9d%a2%e6%a0%b7%e5%bc%8f%e7%bb%88%e4%ba%8e%e8%83%bd%e5%90%8c%e6%97%b6%e7%ae%97" class="header-anchor"&gt;&lt;/a&gt;4. Firefox：页面样式终于能同时算
+&lt;/h3&gt;&lt;p&gt;原来慢在哪：一个页面有几千个元素，每个元素的样式本来可以分开同时算。但老代码不敢这么做，怕同时改数据会改乱，只能一个个算。&lt;/p&gt;
+&lt;p&gt;改了什么：Rust 提前保证了不会同时乱改，所以可以放心把工作分给多个核同时算。&lt;/p&gt;
+&lt;p&gt;关键一招：这就是特点三的典型例子，先保证安全，才敢同时跑。来源是 Mozilla 的 Stylo / Firefox Quantum 介绍。&lt;/p&gt;
+&lt;h3 id="5-前端打包工具构建快几倍"&gt;&lt;a href="#5-%e5%89%8d%e7%ab%af%e6%89%93%e5%8c%85%e5%b7%a5%e5%85%b7%e6%9e%84%e5%bb%ba%e5%bf%ab%e5%87%a0%e5%80%8d" class="header-anchor"&gt;&lt;/a&gt;5. 前端打包工具：构建快几倍
+&lt;/h3&gt;&lt;p&gt;Rspack、Turbopack、Rolldown，替代 webpack 等老工具。&lt;/p&gt;
+&lt;p&gt;原来慢在哪：老的打包工具用 JavaScript 写，只能一个任务慢慢跑，项目一大，构建就要等很久。&lt;/p&gt;
+&lt;p&gt;改了什么：最耗时的读取、转换、压缩环节换成 Rust，同时跑。没改过的文件记住结果，下次不用重算。配置和用法尽量和老工具保持一致。&lt;/p&gt;
+&lt;p&gt;关键一招：和 uv 一样，用法不变，只换内部最慢的部分。各项目公布的测试里，大项目冷启动构建场景约 5–10 倍。&lt;/p&gt;
+&lt;h3 id="6-fish--zed不是为了快是为了好维护"&gt;&lt;a href="#6-fish--zed%e4%b8%8d%e6%98%af%e4%b8%ba%e4%ba%86%e5%bf%ab%e6%98%af%e4%b8%ba%e4%ba%86%e5%a5%bd%e7%bb%b4%e6%8a%a4" class="header-anchor"&gt;&lt;/a&gt;6. Fish + Zed：不是为了快，是为了好维护
+&lt;/h3&gt;&lt;p&gt;原来的考虑：Fish 已经用了二十多年，老语言写起来越来越费劲，加新功能容易出错。&lt;/p&gt;
+&lt;p&gt;改了什么：Fish 一个文件一个文件慢慢换成 Rust，没有推倒重来。Zed 是直接用 Rust 新做的编辑器，反应快，适合多人协作。&lt;/p&gt;
+&lt;p&gt;关键一招：说明大家选 Rust 已经不只是图快了，也是图以后十年更好维护。来源是 Fish、Zed 的项目博客。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 3 · 六个案例的加速倍数示意，对数刻度" class="gallery-image" data-flex-basis="876px" data-flex-grow="365" height="516" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/fig3-speedup-v2.png" width="1884"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 3 要表达的是：量级是真实的，但每个数字都挑了最擅长的场景。实际使用时打个对折看更稳妥。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;总的来说，换一门更合适的语言，效果往往比在老代码里反复调优大得多。前提是先测清楚慢在哪，慢的那一项正好是 Rust 能治的。&lt;/p&gt;
+&lt;h3 id="真要迁怎么迁得稳rust-anything"&gt;&lt;a href="#%e7%9c%9f%e8%a6%81%e8%bf%81%e6%80%8e%e4%b9%88%e8%bf%81%e5%be%97%e7%a8%b3rust-anything" class="header-anchor"&gt;&lt;/a&gt;真要迁，怎么迁得稳：rust-anything
+&lt;/h3&gt;&lt;p&gt;前面六个是已经被 Rust 重写的产品，这一节不一样。rust-anything 是一个帮你把应用迁到 Rust 的工具，仓库 2026-11-16 建仓，截至 2026-12-03 仓库页显示 13,208 star，许可证为 MIT / Apache-2.0。&lt;/p&gt;
+&lt;p&gt;它是一个命令行工具加一个 MCP server。MCP 是让 coding agent 调用外部工具的一套协议，工具把能力注册进去，agent 就能直接调用。它自己不翻译代码，也不自动把代码改写成 Rust。它只做一件事：先把原应用的实际行为录下来，再让人或 coding agent 逐块改写成 Rust，每改完一块就拿录下来的行为逐条对照，全部对上才算这一块完成。&lt;/p&gt;
+&lt;p&gt;重写最大的风险不是写不出 Rust 代码，而是改完之后行为变了，自己还不知道。原应用跑了很多年，边界情况、报错方式、输出格式都藏在真实运行结果里，只看代码看不全。一次性推倒重写，出了问题很难定位是哪一块改坏的，也很难退回去。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 4 · rust-anything 四步流程：Record、Port、Check、Lift" class="gallery-image" data-flex-basis="991px" data-flex-grow="413" height="456" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/11/30/rust-rewrite-old-tools/fig4-rust-anything-flow.png" width="1884"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 4 要表达的是：先录制、再改写、再对照、最后整体切换。把行为对不对从人的判断，变成机器可以重复执行的对照。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;四步分别是：&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;慢在别处&lt;/strong&gt;：网络、数据库、远端服务慢，客户端换什么都一样。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;逻辑天天变&lt;/strong&gt;：没定型就重写，等于同一件事写两遍。等稳定再动。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;价值在生态&lt;/strong&gt;：真正重要的是插件，不是本体。生态搬不过来，人不会跟。&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;代价要认&lt;/strong&gt;：所有权、生命周期是门槛，编译也慢。大项目先想好谁维护。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Record（录制）&lt;/strong&gt;：运行原应用，喂给它生成的边界输入、容易踩坑的输入（比如非 ASCII 字符、表情符号、负零、NaN 这类特殊数值）和应用自己的真实调用，把每次的返回值和抛出的错误保存下来。原应用的运行结果就是标准答案。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Port（改写）&lt;/strong&gt;：生成一个 Rust crate（crate 是 Rust 的代码包，类似 Java 的 jar 包或 npm 的 package）和一层桥接代码。原来的调用方继续用原来的 API 调用，背后实际执行的是新写的 Rust 代码。Rust 代码本身由人或者 coding agent 来写，工具不替人写实现。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Check（对照检查）&lt;/strong&gt;：把录下来的每个用例在 Rust 版本上重新运行一遍，逐条对比返回值、报错和输出，全部一致并且 gate（全部对上才算完成的那道检查）通过，才算完成。之后还可以用 fuzz（模糊测试，随机生成新输入去试）找录制没覆盖到的情况，用 bench（性能测量）单独确认新版本是不是真的更快。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Lift（整体切换）&lt;/strong&gt;：所有部分都通过检查，并且不再需要回退到原应用时，才生成纯 Rust 应用。切换之前，每一块都可以单独打开或关闭，关掉之后恢复到原应用的行为。原应用本身始终不被修改。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;慢不在客户端这一层，换语言解决不了。慢在启动、内存、并行，才对症。&lt;/p&gt;
+&lt;p&gt;关键一招是顺序不能反。先录制、再改写、再对照，改写的人不用猜原应用在边界情况下应该返回什么，照着录制结果写，写完由工具逐条验收。范围也可以只选最慢的那一块先迁，其余部分继续跑原应用，不必一次迁完。&lt;/p&gt;
+&lt;p&gt;支持的原语言包括 TypeScript / JavaScript、Python、C、Go、Ruby、Java、Kotlin 等，覆盖命令行工具、HTTP 服务器和库这几类应用。&lt;/p&gt;
+&lt;p&gt;项目自报的对照结果有三个，测量条件是 Apple M4、每组运行两次、计时之前先逐条对比输出是否一致，讲的时候要把口径一起讲，不要讲成独立验证过的结论：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;项目自报：一个格式化工具处理 2,360 个文件，128.6 秒到 6.9 秒，约 19 倍，输出逐字节一致。&lt;/li&gt;
+&lt;li&gt;项目自报：一个搜索库在 50,000 条字符串里查询，91.2 毫秒到 2.8 毫秒，约 32 倍。&lt;/li&gt;
+&lt;li&gt;项目自报：一个 Node 服务器改写成单个 Rust binary 之后，空闲内存 74 MB 到 3.5 MB。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;边界有四条，必须一起讲：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;只能发现录制覆盖到的差异。没录到的用例，对照时也测不到。录制用例的质量，决定了验收结果有多可信。&lt;/li&gt;
+&lt;li&gt;录制和对照都会真实运行原代码。代码里有写文件、访问数据库、调用网络的操作时，每个用例都会真实执行一遍。项目明确要求在项目副本上运行、使用测试数据库，环境里不要放生产凭证。&lt;/li&gt;
+&lt;li&gt;原应用改了，录制就过期。原应用行为变了之后，需要重新录制再对照。&lt;/li&gt;
+&lt;li&gt;对照只看行为是否一致。运行耗时、内存占用和并发行为不在对照范围内，快不快要靠单独的性能测量确认。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;这一节的结论只有一句：前面六个案例说明 Rust 重写能带来什么，这一个工具说明重写过程本身可以怎么控制风险。真要试点，先选一个独立的命令行小工具，按录制、改写、对照的顺序走一遍，不要一上来就动核心业务代码。&lt;/p&gt;
+&lt;h3 id="还有很多不用一个个讲"&gt;&lt;a href="#%e8%bf%98%e6%9c%89%e5%be%88%e5%a4%9a%e4%b8%8d%e7%94%a8%e4%b8%80%e4%b8%aa%e4%b8%aa%e8%ae%b2" class="header-anchor"&gt;&lt;/a&gt;还有很多，不用一个个讲
+&lt;/h3&gt;&lt;p&gt;扫一眼就够了。共同点很明显，都是每天被用很多次、用很多年、又对速度敏感的基础工具。&lt;/p&gt;
+&lt;table&gt;
+	&lt;thead&gt;
+			&lt;tr&gt;
+					&lt;th&gt;新工具&lt;/th&gt;
+					&lt;th&gt;替代什么&lt;/th&gt;
+					&lt;th&gt;为什么快 / 为什么换&lt;/th&gt;
+			&lt;/tr&gt;
+	&lt;/thead&gt;
+	&lt;tbody&gt;
+			&lt;tr&gt;
+					&lt;td&gt;fd&lt;/td&gt;
+					&lt;td&gt;find（找文件）&lt;/td&gt;
+					&lt;td&gt;多个文件同时找，自动跳过不用看的目录&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Polars&lt;/td&gt;
+					&lt;td&gt;pandas（数据分析）&lt;/td&gt;
+					&lt;td&gt;底层用 Rust 同时算，上面还是熟悉的 Python 用法&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Biome&lt;/td&gt;
+					&lt;td&gt;前端检查和格式化工具&lt;/td&gt;
+					&lt;td&gt;一个工具把两件事一起做，代码只读一遍&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Typst&lt;/td&gt;
+					&lt;td&gt;LaTeX（排版）&lt;/td&gt;
+					&lt;td&gt;改一点就立刻出结果，不用每次等很久&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;sudo-rs&lt;/td&gt;
+					&lt;td&gt;sudo（系统命令）&lt;/td&gt;
+					&lt;td&gt;这类命令一旦出安全问题影响很大，用 Rust 减少这类风险&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;系统底层&lt;/td&gt;
+					&lt;td&gt;Linux / Android / Windows 的部分组件&lt;/td&gt;
+					&lt;td&gt;新写的部分优先用 Rust，老代码保持不动，慢慢来&lt;/td&gt;
+			&lt;/tr&gt;
+	&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Rust 2015 年就有了，为什么这几年才火起来？其实就三件事：现成的库够用了，网络、命令行、并行处理这些常用能力都有成熟的库，不用从零造；发给别人更容易了，各个系统的安装方式都打通了，用户下载就能用，不再卡在装不上；用的人够多了，大公司已经在正式业务里用了很多年，新人也越来越多，团队采用时不再觉得冒险。&lt;/p&gt;
+&lt;h2 id="限制什么时候别用-rust-重写"&gt;&lt;a href="#%e9%99%90%e5%88%b6%e4%bb%80%e4%b9%88%e6%97%b6%e5%80%99%e5%88%ab%e7%94%a8-rust-%e9%87%8d%e5%86%99" class="header-anchor"&gt;&lt;/a&gt;限制：什么时候别用 Rust 重写
+&lt;/h2&gt;&lt;p&gt;只讲好处不完整。Rust 也有明显的门槛，下面几种情况先别动。&lt;/p&gt;
+&lt;p&gt;先想清楚三件事。学起来需要时间，那套谁负责、谁能改的规则刚上手不习惯，团队没人带的话，前几个月会比较慢。编译偏慢，大项目完整编译一次要等几分钟，日常靠只编译改动的部分来缓解。重写本身有风险，老代码里藏着很多没写下来的规则。成功案例大多是慢慢换、用法保持不变，而不是推倒重来。&lt;/p&gt;
+&lt;p&gt;这些情况先别换：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;普通后台系统&lt;/strong&gt;：慢通常慢在数据库和网络，不在语言本身，换了也没用。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;数据分析、机器学习&lt;/strong&gt;：Python 现成的库太多。更好的做法是底层用 Rust、表面还是 Python 用法，比如 Polars。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;一次性的小脚本&lt;/strong&gt;：写得快最重要，Rust 的严格检查在这里反而拖慢进度。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;还没确认慢在哪&lt;/strong&gt;：先测一测。很多慢其实是做法绕或者读文件方式不对，换语言解决不了。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;我自己的判断顺序是四步：先测清楚到底慢在哪；是不是每天用很多次、用很多年、又对速度敏感；能不能用法不变、只换内部、慢慢换；团队里有没有人能带大家度过刚上手的那段时间。四步都成立，再考虑重写。&lt;/p&gt;
 &lt;h2 id="总结"&gt;&lt;a href="#%e6%80%bb%e7%bb%93" class="header-anchor"&gt;&lt;/a&gt;总结
-&lt;/h2&gt;&lt;p&gt;总的来说：快在算法之外。&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;启动：不用等解释器 / JVM&lt;/li&gt;
-&lt;li&gt;内存：没有 GC 停顿&lt;/li&gt;
-&lt;li&gt;并行：不受 GIL 限制&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;十组案例，没有一组靠更聪明的算法。判断方法也简单：慢在这三处，重写大概率有用；慢在网络和远端，换语言没用。&lt;/p&gt;
-&lt;p&gt;觉得老工具慢 → 先分清慢在哪：启动？内存？单线程？→ 慢在这三处 → Rust 重写对症 → 录下老行为 → 逐块换 → 对照验收，确认没改坏。&lt;/p&gt;
-&lt;p&gt;下一篇我打算挑一个具体工具做拆解，把它重写前后的耗时逐项对一遍，看每一处到底省了多少。&lt;/p&gt;
+&lt;/h2&gt;&lt;p&gt;最后只记住三句就够了。&lt;/p&gt;
+&lt;p&gt;Rust 快，是因为它像 C 一样直接跑机器码，没有边翻译边运行，也没有定期清理带来的卡顿。Rust 稳，是因为很多内存和多线程的错误在还没运行的时候就被拦下了，所以大家敢把重要的工具交给它。重写能成功，靠的不是只换语言，而是先找到原来卡在哪，再对着问题改，同时让用法尽量保持不变。&lt;/p&gt;
+&lt;p&gt;下次再看到某个工具被 Rust 重写，先问一句：它原来到底卡在哪？答案基本都在上面这几张图里。&lt;/p&gt;
 &lt;h2 id="参考"&gt;&lt;a href="#%e5%8f%82%e8%80%83" class="header-anchor"&gt;&lt;/a&gt;参考
 &lt;/h2&gt;&lt;ul&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/BurntSushi/ripgrep" target="_blank" rel="noopener"
- &gt;ripgrep — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/astral-sh/uv" target="_blank" rel="noopener"
- &gt;uv — GitHub（Astral）&lt;/a&gt; · &lt;a class="link" href="https://github.com/astral-sh/ruff" target="_blank" rel="noopener"
- &gt;Ruff — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/swc-project/swc" target="_blank" rel="noopener"
- &gt;SWC — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/zed-industries/zed" target="_blank" rel="noopener"
- &gt;Zed — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/l0ng-ai/openidea" target="_blank" rel="noopener"
- &gt;OpenIDEA — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/ruffle-rs/ruffle" target="_blank" rel="noopener"
- &gt;Ruffle — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/pola-rs/polars" target="_blank" rel="noopener"
- &gt;Polars — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/Koimsurai/Arke" target="_blank" rel="noopener"
- &gt;Arke — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/Ray-lea/Argus/blob/main/README.en.md" target="_blank" rel="noopener"
- &gt;Argus — GitHub&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;&lt;a class="link" href="https://github.com/erkamyaman/rust-anything" target="_blank" rel="noopener"
- &gt;rust-anything — GitHub&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Discord 工程博客（2020），Go 服务改成 Rust 后尾延迟的变化&lt;/li&gt;
+&lt;li&gt;Mozilla Stylo / Firefox Quantum 介绍&lt;/li&gt;
+&lt;li&gt;Astral 博客，uv 与 Ruff 的公布口径&lt;/li&gt;
+&lt;li&gt;ripgrep 作者公布的测试&lt;/li&gt;
+&lt;li&gt;Fish、Zed 项目博客&lt;/li&gt;
+&lt;li&gt;Rspack、Turbopack、Rolldown 项目文档&lt;/li&gt;
+&lt;li&gt;微软与 Chrome 团队的内存安全统计&lt;/li&gt;
+&lt;li&gt;rust-anything 仓库：https://github.com/erkamyaman/rust-anything（star 数为 2026-12-03 仓库页数据，对照数字为项目自报）&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;说明：文中速度数字来自各项目自己的介绍和社区体感，只看量级，没做独立跑分复核。&lt;/p&gt;</description></item></channel></rss>
+&lt;p&gt;文中数字均为各项目公布的测试结果，已在各案例下标注来源，未做独立复测。实际效果和具体场景关系很大，选型前请用自己的场景测一测。&lt;/p&gt;</description></item></channel></rss>
