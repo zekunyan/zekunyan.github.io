@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>动态化 on 土土哥的技术 Blog</title><link>https://tutuge.me/tags/%E5%8A%A8%E6%80%81%E5%8C%96/</link><description>Recent content in 动态化 on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Sat, 12 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/tags/%E5%8A%A8%E6%80%81%E5%8C%96/index.xml" rel="self" type="application/rss+xml"/><item><title>App 跨端 &amp; 动态化方案对比：15 个方案，五条路线</title><link>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</link><pubDate>Fri, 11 Dec 2026 16:10:30 +0000</pubDate><guid>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</guid><description>&lt;img src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/cover.png" alt="Featured image of post App 跨端 &amp; 动态化方案对比：15 个方案，五条路线" /&gt;&lt;p&gt;跨端 = 怎么写，动态化 = 怎么变，是两个独立问题，要分开比。这篇以图为主：框架图定全局，架构图讲每组怎么渲染，流程图看怎么下发、怎么选型，文字只补图说不清的。&lt;/p&gt;
+&lt;h2 id="先把两个问题分开"&gt;&lt;a href="#%e5%85%88%e6%8a%8a%e4%b8%a4%e4%b8%aa%e9%97%ae%e9%a2%98%e5%88%86%e5%bc%80" class="header-anchor"&gt;&lt;/a&gt;先把两个问题分开
+&lt;/h2&gt;&lt;p&gt;「要跨端，还要能热更新」听起来是一个需求，其实是两个：&lt;strong&gt;跨端 = 怎么写，动态化 = 怎么变。&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;结论先放前面：先按渲染路线分五组，再在每组里看动态化。脱离路线谈动态化，没有意义。&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="框架图 · 全文按这四层走：诉求 → 两个维度 → 五组定位 → 原型校验" class="gallery-image" data-flex-basis="732px" data-flex-grow="305" height="670" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-01.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;框架图 · 全文按这四层走：诉求 → 两个维度 → 五组定位 → 原型校验。重点展开 RN、Flutter、KMP、Lynx、SDUI、小程序容器 6 个，其余 9 个只定位置。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="两个维度跨端看渲染动态化看下发"&gt;&lt;a href="#%e4%b8%a4%e4%b8%aa%e7%bb%b4%e5%ba%a6%e8%b7%a8%e7%ab%af%e7%9c%8b%e6%b8%b2%e6%9f%93%e5%8a%a8%e6%80%81%e5%8c%96%e7%9c%8b%e4%b8%8b%e5%8f%91" class="header-anchor"&gt;&lt;/a&gt;两个维度：跨端看渲染，动态化看下发
+&lt;/h2&gt;&lt;p&gt;跨端决定代码怎么写、界面怎么渲染；动态化决定不发版时界面能改到什么粒度。两个维度互相独立，同一个方案在两个维度上的位置可以完全不同，所以要分开定位再比较。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 1 · 跨端看渲染路线，动态化看下发粒度" class="gallery-image" data-flex-basis="1184px" data-flex-grow="493" height="414" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-02.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 1 · 跨端看渲染路线，动态化看下发粒度。先定位，再比较。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="时间线 · Weex 仓库已归档，CodePush 已停服，KMP 与 Compose Multiplatform for iOS 已 Stable，RN 自 0.82 起只保留新架构" class="gallery-image" data-flex-basis="1657px" data-flex-grow="690" height="296" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-03.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;时间线 · Weex 仓库已归档，CodePush 已停服，KMP 与 Compose Multiplatform for iOS 已 Stable，RN 自 0.82 起只保留新架构。这些状态在各组正文和总表里都会用到。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="这篇不比什么"&gt;&lt;a href="#%e8%bf%99%e7%af%87%e4%b8%8d%e6%af%94%e4%bb%80%e4%b9%88" class="header-anchor"&gt;&lt;/a&gt;这篇不比什么
+&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;只比 App 为主的方案&lt;/strong&gt; — 纯 Web / 纯小程序框架不进；Taro、uni-app 只看与 App 动态化的关系。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;不比跑分&lt;/strong&gt; — 无同设备同页面实测，就只写机制差异，不写谁更快。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;不比招聘热度&lt;/strong&gt; — 只按渲染路线 + 动态化能力分组。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;动态化只看客户端边界&lt;/strong&gt; — 商店审核 / 合规单独评估，尤其 iOS。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;版本与现状按一手来源核对&lt;/strong&gt; — 关键版本、停服与关停日期已逐项查清，见文末核实说明。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="五组路线一张图看完"&gt;&lt;a href="#%e4%ba%94%e7%bb%84%e8%b7%af%e7%ba%bf%e4%b8%80%e5%bc%a0%e5%9b%be%e7%9c%8b%e5%ae%8c" class="header-anchor"&gt;&lt;/a&gt;五组路线，一张图看完
+&lt;/h2&gt;&lt;p&gt;15 个方案，按「界面最后是怎么渲染的」分成五组。前四组解决怎么写，第五组解决怎么变，和前四组是正交的。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 2 · 五组路线总览" class="gallery-image" data-flex-basis="828px" data-flex-grow="345" height="592" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-04.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 2 · 五组路线总览。&lt;/em&gt; Compose Multiplatform 共享 UI 时归自绘组，只共享逻辑时归编译转换组，文中在两处都会提到。分组依据是渲染方式，不是语言。*&lt;/p&gt;
+&lt;h2 id="原生组件映射js-写逻辑原生-view-负责画"&gt;&lt;a href="#%e5%8e%9f%e7%94%9f%e7%bb%84%e4%bb%b6%e6%98%a0%e5%b0%84js-%e5%86%99%e9%80%bb%e8%be%91%e5%8e%9f%e7%94%9f-view-%e8%b4%9f%e8%b4%a3%e7%94%bb" class="header-anchor"&gt;&lt;/a&gt;原生组件映射：JS 写逻辑，原生 View 负责画
+&lt;/h2&gt;&lt;p&gt;一句话：JS 描述界面，原生 View 真正画。观感原生，瓶颈在 JS ↔ 原生的通信。能下发 bundle，就能不发版改页面。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · 五步链路" class="gallery-image" data-flex-basis="1304px" data-flex-grow="543" height="376" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-05.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · 五步链路。本组所有方案都长这样，区别只在第 3、4 步怎么做。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="react-native"&gt;&lt;a href="#react-native" class="header-anchor"&gt;&lt;/a&gt;React Native
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · RN 新架构" class="gallery-image" data-flex-basis="1425px" data-flex-grow="593" height="330" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-06.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · RN 新架构。 看懂 JSI + Fabric，就看懂了现在的 RN。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**Bundle 可 OTA（EAS Update 等）。⚠️ CodePush 托管已于 2025-03-31 停服，旧链路必须迁移。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://reactnative.dev/architecture/bundled-hermes" target="_blank" rel="noopener"
+ &gt;React Native 文档&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="lynx"&gt;&lt;a href="#lynx" class="header-anchor"&gt;&lt;/a&gt;Lynx
+&lt;/h3&gt;&lt;p&gt;2025-03-05 开源，Apache 2.0；字节内部已在 TikTok 多个业务使用。&lt;/p&gt;
+&lt;p&gt;Web 语义基线 + 双线程 + IFR 首帧直出。与 RN 的分岔只看下图：&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 3 · Lynx 双线程分工：首屏归主线程，交互调度归后台线程，两边最后都落到原生视图上" class="gallery-image" data-flex-basis="1257px" data-flex-grow="524" height="374" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-07.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 3 · Lynx 双线程分工：首屏归主线程，交互调度归后台线程，两边最后都落到原生视图上。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**引擎本身不负责资源加载。宿主通过 &lt;code&gt;LynxTemplateProvider&lt;/code&gt; 注入加载器，&lt;code&gt;lynxView.loadTemplateFromURL&lt;/code&gt; 按 URL 加载 Bundle 渲染，页面级动态化成立。约束是 Bundle 要和引擎版本兼容（&lt;code&gt;engineVersion&lt;/code&gt;），下发前要做版本对齐。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://lynxjs.org/next/llms.txt" target="_blank" rel="noopener"
+ &gt;Lynx 文档&lt;/a&gt; · &lt;a class="link" href="https://lynxjs.org/3.8/guide/start/integrate-with-existing-apps.html" target="_blank" rel="noopener"
+ &gt;集成文档&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · 动态化不是「能下发」就完了，灰度、校验、回滚缺一不可" class="gallery-image" data-flex-basis="1401px" data-flex-grow="584" height="350" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-08.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 动态化不是「能下发」就完了，灰度、校验、回滚缺一不可。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="hippy"&gt;&lt;a href="#hippy" class="header-anchor"&gt;&lt;/a&gt;Hippy
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · Hippy" class="gallery-image" data-flex-basis="1100px" data-flex-grow="458" height="198" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-09.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · Hippy。 和 RN 同组：JS 驱动原生 View。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;同组路线，面向 Web 开发者。QQ、QQ 浏览器、腾讯视频在用（README 口径）。腾讯仍在维护，2.15.9 (LTS) 于 2026-01-19 发布。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://github.com/Tencent/Hippy" target="_blank" rel="noopener"
+ &gt;GitHub README&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="nativescript"&gt;&lt;a href="#nativescript" class="header-anchor"&gt;&lt;/a&gt;NativeScript
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · NativeScript" class="gallery-image" data-flex-basis="1100px" data-flex-grow="458" height="198" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-10.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · NativeScript。 本组里最薄的一层：不封装，直接调。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;JS 直调平台 API，无桥封装。支持 visionOS。动态化靠远程 ES module import，需显式开启。小众但路线独特。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://docs.nativescript.org/" target="_blank" rel="noopener"
+ &gt;NativeScript 文档&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="weex"&gt;&lt;a href="#weex" class="header-anchor"&gt;&lt;/a&gt;Weex
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · Weex" class="gallery-image" data-flex-basis="2184px" data-flex-grow="910" height="218" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-11.png" width="1984"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · Weex。 链路和本组一样，状态已经结束。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;阿里早年的 Vue / Rax 驱动原生渲染方案，JS bundle 下发做页面级动态化，当年是这一组的代表之一。&lt;code&gt;apache/incubator-weex&lt;/code&gt; 仓库已在 2021-06-03 archived 只读。新项目不要再选，这里只交代历史位置。来源：&lt;a class="link" href="https://github.com/apache/incubator-weex/issues" target="_blank" rel="noopener"
+ &gt;GitHub 仓库&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="自绘渲染不借原生组件自己画像素"&gt;&lt;a href="#%e8%87%aa%e7%bb%98%e6%b8%b2%e6%9f%93%e4%b8%8d%e5%80%9f%e5%8e%9f%e7%94%9f%e7%bb%84%e4%bb%b6%e8%87%aa%e5%b7%b1%e7%94%bb%e5%83%8f%e7%b4%a0" class="header-anchor"&gt;&lt;/a&gt;自绘渲染：不借原生组件，自己画像素
+&lt;/h2&gt;&lt;p&gt;自带引擎画像素，各端天然一致。代价：代码编译进包，动态化最弱。&lt;/p&gt;
+&lt;h3 id="flutter"&gt;&lt;a href="#flutter" class="header-anchor"&gt;&lt;/a&gt;Flutter
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · 一致性来自中间层：引擎自己画，所以各端一样" class="gallery-image" data-flex-basis="948px" data-flex-grow="395" height="496" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-12.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · 一致性来自中间层：引擎自己画，所以各端一样。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**本身无热更新。Shorebird 可打 Dart 补丁，但改引擎、用它的构建链——多一层供应链依赖，别直接等同于「能热更新」。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://docs.flutter.dev/perf/impeller" target="_blank" rel="noopener"
+ &gt;Flutter 文档（Impeller）&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="kraken北海"&gt;&lt;a href="#kraken%e5%8c%97%e6%b5%b7" class="header-anchor"&gt;&lt;/a&gt;Kraken（北海）
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · Kraken" class="gallery-image" data-flex-basis="1100px" data-flex-grow="458" height="198" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-13.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · Kraken。 思路是 Web 标准 + Flutter 引擎，项目已停。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;在 Flutter 引擎上实现 W3C 标准，前端生态直接迁。2021 开源，优酷/大麦/天猫用过。已停更（最后 push 2022-12-30），后继项目为 WebF。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://developer.aliyun.com/article/821449" target="_blank" rel="noopener"
+ &gt;阿里云开发者社区开源文&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="arkui-x"&gt;&lt;a href="#arkui-x" class="header-anchor"&gt;&lt;/a&gt;ArkUI-X
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · ArkUI-X" class="gallery-image" data-flex-basis="1100px" data-flex-grow="458" height="198" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-14.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · ArkUI-X。 鸿蒙原生 ArkUI 的跨平台版本。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;ArkUI 是鸿蒙的声明式 UI 框架，C++ 自渲染。ArkUI-X 是它的跨平台版本，同一套 ArkTS 代码可编译到鸿蒙、Android、iOS。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://developer.huawei.com/consumer/en/doc/doccenter-capabilities/arkts-ui-development-overview" target="_blank" rel="noopener"
+ &gt;华为开发者文档&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;Compose Multiplatform 共享 UI 时也归这一组：Compose 自绘层跨端渲染，iOS 已在 2025-05 Stable。它的主体讨论放在第三组，和 KMP 的共享逻辑路线一起说。&lt;/p&gt;
+&lt;h2 id="编译转换一套代码编译成各端自己的样子"&gt;&lt;a href="#%e7%bc%96%e8%af%91%e8%bd%ac%e6%8d%a2%e4%b8%80%e5%a5%97%e4%bb%a3%e7%a0%81%e7%bc%96%e8%af%91%e6%88%90%e5%90%84%e7%ab%af%e8%87%aa%e5%b7%b1%e7%9a%84%e6%a0%b7%e5%ad%90" class="header-anchor"&gt;&lt;/a&gt;编译转换：一套代码，编译成各端自己的样子
+&lt;/h2&gt;&lt;p&gt;不统一运行时，统一源码：编译期变成各端原生形态。动态化随目标端走——到小程序/H5 能更新，到 App 就跟发版。&lt;/p&gt;
+&lt;h3 id="kotlin-multiplatform--compose-multiplatform"&gt;&lt;a href="#kotlin-multiplatform--compose-multiplatform" class="header-anchor"&gt;&lt;/a&gt;Kotlin Multiplatform / Compose Multiplatform
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · 适合 Kotlin/Android 底子复用逻辑到 iOS；前端底子团队上手最慢" class="gallery-image" data-flex-basis="1013px" data-flex-grow="422" height="464" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-15.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · 适合 Kotlin/Android 底子复用逻辑到 iOS；前端底子团队上手最慢。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**基本没有。无内置热更新，随发版。有动态化硬需求的场景不适合这组。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://kotlinlang.org/docs/multiplatform/faq.html" target="_blank" rel="noopener"
+ &gt;Kotlin Multiplatform FAQ&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="taro"&gt;&lt;a href="#taro" class="header-anchor"&gt;&lt;/a&gt;Taro
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · Taro" class="gallery-image" data-flex-basis="1089px" data-flex-grow="454" height="200" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-16.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · Taro。 编译到哪端，动态化就跟哪端走。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;一套代码 → 各家小程序 / H5 / RN / 鸿蒙。小程序端模拟 DOM 跑 React/Vue。App 端就是 RN，动态化同 RN；小程序/H5 随发版更新。&lt;/p&gt;
+&lt;p&gt;来源：NervJS/taro 发布页，最新 v4.3.3（2026-11-13）。&lt;/p&gt;
+&lt;h3 id="uni-app"&gt;&lt;a href="#uni-app" class="header-anchor"&gt;&lt;/a&gt;uni-app
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="小图 · uni-app" class="gallery-image" data-flex-basis="1089px" data-flex-grow="454" height="200" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-17.png" width="908"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;小图 · uni-app。 同一个 Vue 栈，三条编译出口。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Vue 栈多端。App 双引擎：&lt;code&gt;.vue&lt;/code&gt; 走 WebView，&lt;code&gt;.nvue&lt;/code&gt; 走原生；uts 编译为 Kotlin/Swift。x 为新一代原生编译。App 端 wgt 资源包热更新：&lt;code&gt;.wgt&lt;/code&gt; 包下发后用 &lt;code&gt;plus.runtime.install()&lt;/code&gt; 安装，重启生效。鸿蒙端官方兼容性说明写明不支持 &lt;code&gt;plus&lt;/code&gt;，wgt 走 &lt;code&gt;plus.runtime.install&lt;/code&gt; 的路子在鸿蒙上不要默认可用。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://uniapp.dcloud.net.cn/tutorial/" target="_blank" rel="noopener"
+ &gt;uni-app 文档&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="net-maui"&gt;&lt;a href="#net-maui" class="header-anchor"&gt;&lt;/a&gt;.NET MAUI
+&lt;/h3&gt;&lt;p&gt;Xamarin.Forms 的演进，C# + XAML 跑 Android/iOS/macOS/Windows。无内置热更新，随发版。受众就是 .NET 团队。.NET 11 起 MAUI 默认运行时从 Mono 换成 CoreCLR（Android、iOS、Mac Catalyst、tvOS），自 Preview 4 起默认。来源：&lt;a class="link" href="https://learn.microsoft.com/vi-vn/dotnet/maui/what-is-maui?view=net-maui-9.0" target="_blank" rel="noopener"
+ &gt;Microsoft Learn&lt;/a&gt;、Microsoft .NET 博客（2026-05-13）。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · 这就是本组最容易误判的点：别问「Taro 能不能热更新」，要问「它编译到的那端能不能」" class="gallery-image" data-flex-basis="1657px" data-flex-grow="690" height="296" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-18.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 这就是本组最容易误判的点：别问「Taro 能不能热更新」，要问「它编译到的那端能不能」。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="web-容器把-web-应用装进原生壳"&gt;&lt;a href="#web-%e5%ae%b9%e5%99%a8%e6%8a%8a-web-%e5%ba%94%e7%94%a8%e8%a3%85%e8%bf%9b%e5%8e%9f%e7%94%9f%e5%a3%b3" class="header-anchor"&gt;&lt;/a&gt;Web 容器：把 Web 应用装进原生壳
+&lt;/h2&gt;&lt;h3 id="capacitor"&gt;&lt;a href="#capacitor" class="header-anchor"&gt;&lt;/a&gt;Capacitor
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · Capacitor：Web 代码跑在 WebView 里，靠桥调原生能力" class="gallery-image" data-flex-basis="1257px" data-flex-grow="524" height="374" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-19.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · Capacitor：Web 代码跑在 WebView 里，靠桥调原生能力。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**等于 Web 的动态化，最自由。第一方有 Ionic Appflow Live Updates，但已宣布 2027-12-31 关停；新项目要评估 Capgo 等替代方案，选型时把这层依赖单独考虑。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://capacitorjs.com/docs/next/guides/live-reload" target="_blank" rel="noopener"
+ &gt;Capacitor 文档&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="服务端驱动与容器下发界面怎么变单独一层解决"&gt;&lt;a href="#%e6%9c%8d%e5%8a%a1%e7%ab%af%e9%a9%b1%e5%8a%a8%e4%b8%8e%e5%ae%b9%e5%99%a8%e4%b8%8b%e5%8f%91%e7%95%8c%e9%9d%a2%e6%80%8e%e4%b9%88%e5%8f%98%e5%8d%95%e7%8b%ac%e4%b8%80%e5%b1%82%e8%a7%a3%e5%86%b3" class="header-anchor"&gt;&lt;/a&gt;服务端驱动与容器下发：界面怎么变，单独一层解决
+&lt;/h2&gt;&lt;p&gt;前四组答「怎么写」，这组只答「怎么变」。与前四组正交，可叠加。&lt;/p&gt;
+&lt;h3 id="server-driven-ui"&gt;&lt;a href="#server-driven-ui" class="header-anchor"&gt;&lt;/a&gt;Server-Driven UI
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · SDUI" class="gallery-image" data-flex-basis="1088px" data-flex-grow="453" height="432" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-20.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · SDUI。 动态化最强，代价是服务端要养 schema 协议，客户端要先建全组件库。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**最强。section / screen 级，不发版。边界：组件必须预置。&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://medium.com/airbnb-engineering/a-deep-dive-into-airbnbs-server-driven-ui-system-842244c5f5" target="_blank" rel="noopener"
+ &gt;Airbnb 工程博客&lt;/a&gt;。&lt;/p&gt;
+&lt;h3 id="小程序容器finclipmpaas-等"&gt;&lt;a href="#%e5%b0%8f%e7%a8%8b%e5%ba%8f%e5%ae%b9%e5%99%a8finclipmpaas-%e7%ad%89" class="header-anchor"&gt;&lt;/a&gt;小程序容器（FinClip、mPaaS 等）
+&lt;/h3&gt;&lt;p&gt;&lt;img alt="架构图 · 小程序容器" class="gallery-image" data-flex-basis="1589px" data-flex-grow="662" height="296" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-21.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · 小程序容器。 FinClip 兼容微信语法、支持热更新与离线包，存量可搬；mPaaS 支持动态发布与灰度发布。金融/政企看中模块级运营能力。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;**动态化：**强。包云端替换，模块独立上下架、灰度回滚。&lt;/p&gt;
+&lt;p&gt;来源：FinClip 开发者文档、阿里云 mPaaS 帮助中心。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="图 4 · 动态化光谱" class="gallery-image" data-flex-basis="1460px" data-flex-grow="608" height="336" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-22.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;图 4 · 动态化光谱。注意最右端不是「更好」，是换了一种代价：服务端要养一套 schema 和组件协议，客户端要先把组件库建全。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="15-个方案总表"&gt;&lt;a href="#15-%e4%b8%aa%e6%96%b9%e6%a1%88%e6%80%bb%e8%a1%a8" class="header-anchor"&gt;&lt;/a&gt;15 个方案总表
+&lt;/h2&gt;&lt;table&gt;
+	&lt;thead&gt;
+			&lt;tr&gt;
+					&lt;th&gt;方案&lt;/th&gt;
+					&lt;th&gt;分组&lt;/th&gt;
+					&lt;th&gt;维护方&lt;/th&gt;
+					&lt;th&gt;语言&lt;/th&gt;
+					&lt;th&gt;动态化&lt;/th&gt;
+					&lt;th&gt;平台&lt;/th&gt;
+					&lt;th&gt;现状&lt;/th&gt;
+			&lt;/tr&gt;
+	&lt;/thead&gt;
+	&lt;tbody&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Lynx&lt;/td&gt;
+					&lt;td&gt;原生映射&lt;/td&gt;
+					&lt;td&gt;字节跳动 · 开源&lt;/td&gt;
+					&lt;td&gt;JS/TS + CSS&lt;/td&gt;
+					&lt;td&gt;Bundle 按 URL 下发，页面级；需引擎版本兼容&lt;/td&gt;
+					&lt;td&gt;iOS · Android · 鸿蒙 · Web&lt;/td&gt;
+					&lt;td&gt;2025-03-05 开源，Apache 2.0；字节内部已在 TikTok 多个业务使用&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;React Native&lt;/td&gt;
+					&lt;td&gt;原生映射&lt;/td&gt;
+					&lt;td&gt;Meta · 开源&lt;/td&gt;
+					&lt;td&gt;JS/TS + React&lt;/td&gt;
+					&lt;td&gt;JS bundle 可 OTA（EAS Update 等）；CodePush 托管已停服&lt;/td&gt;
+					&lt;td&gt;iOS · Android&lt;/td&gt;
+					&lt;td&gt;新架构 0.82 起唯一；Hermes 默认&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Hippy&lt;/td&gt;
+					&lt;td&gt;原生映射&lt;/td&gt;
+					&lt;td&gt;腾讯 · Apache-2.0&lt;/td&gt;
+					&lt;td&gt;JS，React / Vue&lt;/td&gt;
+					&lt;td&gt;JS bundle 可下发&lt;/td&gt;
+					&lt;td&gt;iOS · Android · Web&lt;/td&gt;
+					&lt;td&gt;腾讯仍在维护；2.15.9 LTS 于 2026-01-19 发布&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;NativeScript&lt;/td&gt;
+					&lt;td&gt;原生映射&lt;/td&gt;
+					&lt;td&gt;OpenJS Foundation&lt;/td&gt;
+					&lt;td&gt;TS/JS，多 flavors&lt;/td&gt;
+					&lt;td&gt;远程 ES module 动态 import，需显式开启&lt;/td&gt;
+					&lt;td&gt;iOS · Android · visionOS&lt;/td&gt;
+					&lt;td&gt;成熟但小众，文档持续更新&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Weex&lt;/td&gt;
+					&lt;td&gt;原生映射&lt;/td&gt;
+					&lt;td&gt;阿里发起，后捐 Apache&lt;/td&gt;
+					&lt;td&gt;JS（Vue / Rax）&lt;/td&gt;
+					&lt;td&gt;JS bundle 下发，页面级&lt;/td&gt;
+					&lt;td&gt;iOS · Android · Web&lt;/td&gt;
+					&lt;td&gt;&lt;strong&gt;已停更&lt;/strong&gt;，仓库 2021-06-03 archived&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Flutter&lt;/td&gt;
+					&lt;td&gt;自绘渲染&lt;/td&gt;
+					&lt;td&gt;Google · BSD-3&lt;/td&gt;
+					&lt;td&gt;Dart&lt;/td&gt;
+					&lt;td&gt;本身无热更新；第三方 Shorebird 打补丁&lt;/td&gt;
+					&lt;td&gt;iOS · Android · Web · 桌面&lt;/td&gt;
+					&lt;td&gt;Impeller 为 iOS 唯一渲染器&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Kraken&lt;/td&gt;
+					&lt;td&gt;自绘渲染&lt;/td&gt;
+					&lt;td&gt;阿里巴巴 · 开源&lt;/td&gt;
+					&lt;td&gt;JS（前端生态）&lt;/td&gt;
+					&lt;td&gt;Web 标准页面可远程下发&lt;/td&gt;
+					&lt;td&gt;iOS · Android · 桌面&lt;/td&gt;
+					&lt;td&gt;&lt;strong&gt;已停更&lt;/strong&gt;，最后 push 2022-12-30；后继 WebF&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;ArkUI-X&lt;/td&gt;
+					&lt;td&gt;自绘渲染&lt;/td&gt;
+					&lt;td&gt;华为 / 开源社区&lt;/td&gt;
+					&lt;td&gt;ArkTS&lt;/td&gt;
+					&lt;td&gt;随发版更新，无动态下发&lt;/td&gt;
+					&lt;td&gt;鸿蒙 · Android · iOS&lt;/td&gt;
+					&lt;td&gt;演进中&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;KMP / Compose&lt;/td&gt;
+					&lt;td&gt;编译转换&lt;/td&gt;
+					&lt;td&gt;JetBrains · 开源&lt;/td&gt;
+					&lt;td&gt;Kotlin&lt;/td&gt;
+					&lt;td&gt;无内置热更新，随发版更新&lt;/td&gt;
+					&lt;td&gt;Android · iOS · 桌面 · Web&lt;/td&gt;
+					&lt;td&gt;KMP 2023-11 Stable；iOS Compose 2025-05 Stable&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Taro&lt;/td&gt;
+					&lt;td&gt;编译转换&lt;/td&gt;
+					&lt;td&gt;京东凹凸实验室 · MIT&lt;/td&gt;
+					&lt;td&gt;React / Vue3（TS）&lt;/td&gt;
+					&lt;td&gt;随目标端：小程序 / H5 发版即更新，App 端同 RN&lt;/td&gt;
+					&lt;td&gt;各家小程序 · H5 · RN · 鸿蒙&lt;/td&gt;
+					&lt;td&gt;国内小程序跨端主流之一&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;uni-app&lt;/td&gt;
+					&lt;td&gt;编译转换&lt;/td&gt;
+					&lt;td&gt;DCloud&lt;/td&gt;
+					&lt;td&gt;Vue + uts&lt;/td&gt;
+					&lt;td&gt;App 端 wgt 资源包热更新：.wgt 下发后 plus.runtime.install() 安装，重启生效&lt;/td&gt;
+					&lt;td&gt;iOS · Android · 鸿蒙 · Web · 小程序&lt;/td&gt;
+					&lt;td&gt;国内 Vue 栈跨端主流；x 为新一代&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;.NET MAUI&lt;/td&gt;
+					&lt;td&gt;编译转换&lt;/td&gt;
+					&lt;td&gt;Microsoft · 开源&lt;/td&gt;
+					&lt;td&gt;C# + XAML&lt;/td&gt;
+					&lt;td&gt;无内置热更新，随商店发版&lt;/td&gt;
+					&lt;td&gt;Android · iOS · macOS · Windows&lt;/td&gt;
+					&lt;td&gt;微软跨平台 UI 框架，面向 .NET 团队&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Capacitor&lt;/td&gt;
+					&lt;td&gt;Web 容器&lt;/td&gt;
+					&lt;td&gt;Ionic · 开源&lt;/td&gt;
+					&lt;td&gt;HTML / CSS / JS&lt;/td&gt;
+					&lt;td&gt;Web 资源可远程更新；第一方 Appflow Live Updates 已宣布 2027-12-31 关停，替代看 Capgo 等&lt;/td&gt;
+					&lt;td&gt;iOS · Android · Web/PWA&lt;/td&gt;
+					&lt;td&gt;Cordova 现代继任者，生态成熟&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Server-Driven UI&lt;/td&gt;
+					&lt;td&gt;服务端驱动&lt;/td&gt;
+					&lt;td&gt;各公司自研&lt;/td&gt;
+					&lt;td&gt;服务端任意；客户端原生&lt;/td&gt;
+					&lt;td&gt;&lt;strong&gt;最强&lt;/strong&gt;：改响应即改界面，section 级；组件须预置&lt;/td&gt;
+					&lt;td&gt;Web · iOS · Android&lt;/td&gt;
+					&lt;td&gt;大厂内部成熟实践，无通用开源实现&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;小程序容器&lt;/td&gt;
+					&lt;td&gt;容器下发&lt;/td&gt;
+					&lt;td&gt;商业 SDK（FinClip、mPaaS 等）&lt;/td&gt;
+					&lt;td&gt;小程序语法&lt;/td&gt;
+					&lt;td&gt;&lt;strong&gt;强&lt;/strong&gt;：包云端替换，模块级上下架、灰度回滚&lt;/td&gt;
+					&lt;td&gt;iOS · Android · 鸿蒙 NEXT 等&lt;/td&gt;
+					&lt;td&gt;金融 / 政企超级 App 场景多；细节以厂商文档为准&lt;/td&gt;
+			&lt;/tr&gt;
+	&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 id="按场景对号入座"&gt;&lt;a href="#%e6%8c%89%e5%9c%ba%e6%99%af%e5%af%b9%e5%8f%b7%e5%85%a5%e5%ba%a7" class="header-anchor"&gt;&lt;/a&gt;按场景对号入座
+&lt;/h2&gt;&lt;p&gt;&lt;img alt="流程图 · 选型" class="gallery-image" data-flex-basis="690px" data-flex-grow="287" height="710" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/fig-23.png" width="2044"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 选型。 没有通用答案，只有场景答案。下表是流程图落到具体场景的对照。&lt;/em&gt;&lt;/p&gt;
+&lt;table&gt;
+	&lt;thead&gt;
+			&lt;tr&gt;
+					&lt;th&gt;场景&lt;/th&gt;
+					&lt;th&gt;先看哪组&lt;/th&gt;
+					&lt;th&gt;理由&lt;/th&gt;
+					&lt;th&gt;要先认的代价&lt;/th&gt;
+			&lt;/tr&gt;
+	&lt;/thead&gt;
+	&lt;tbody&gt;
+			&lt;tr&gt;
+					&lt;td&gt;前端团队主力，要原生体验 + 页面级动态化&lt;/td&gt;
+					&lt;td&gt;① 原生映射：RN / Lynx / Hippy&lt;/td&gt;
+					&lt;td&gt;JS 栈直接复用，bundle 下发链路成熟&lt;/td&gt;
+					&lt;td&gt;下发要做版本对齐；RN 要确认 OTA 链路（CodePush 已停服）&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;多端一致性优先，动态化可以让步&lt;/td&gt;
+					&lt;td&gt;② 自绘渲染：Flutter&lt;/td&gt;
+					&lt;td&gt;一套 Widget 各端一致，不逐端对齐&lt;/td&gt;
+					&lt;td&gt;没有第一方热更新；补丁路线要评估 Shorebird 的依赖&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;Kotlin / Android 底子，逻辑复用优先&lt;/td&gt;
+					&lt;td&gt;③ 编译转换：KMP / Compose&lt;/td&gt;
+					&lt;td&gt;编译成原生代码，无桥无 VM，iOS 侧已 Stable&lt;/td&gt;
+					&lt;td&gt;动态化基本没有；前端底子团队上手最慢&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;运营驱动，界面要频繁变、要灰度回滚&lt;/td&gt;
+					&lt;td&gt;⑤ 服务端驱动 / 小程序容器，可叠加在任意一组之上&lt;/td&gt;
+					&lt;td&gt;改响应或换包就改界面，模块级上下架&lt;/td&gt;
+					&lt;td&gt;组件必须预置；服务端要养 schema 与组件协议&lt;/td&gt;
+			&lt;/tr&gt;
+	&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;内容型应用 + 纯 Web 团队，④ Capacitor 即可满足，不需要前两组。&lt;/p&gt;
+&lt;h2 id="跨端选路线动态化选粒度"&gt;&lt;a href="#%e8%b7%a8%e7%ab%af%e9%80%89%e8%b7%af%e7%ba%bf%e5%8a%a8%e6%80%81%e5%8c%96%e9%80%89%e7%b2%92%e5%ba%a6" class="header-anchor"&gt;&lt;/a&gt;跨端选路线，动态化选粒度
+&lt;/h2&gt;&lt;p&gt;总的来说，这 15 个方案收成一句话：渲染路线决定体验的上限和一致性，下发粒度决定迭代的速度。两件事分开定，再合起来看，选型就清楚了。&lt;/p&gt;
+&lt;h2 id="来源与核实说明"&gt;&lt;a href="#%e6%9d%a5%e6%ba%90%e4%b8%8e%e6%a0%b8%e5%ae%9e%e8%af%b4%e6%98%8e" class="header-anchor"&gt;&lt;/a&gt;来源与核实说明
+&lt;/h2&gt;&lt;p&gt;资料收集于 2026-11-30，版本与现状于 2026-12-04 补充核查，以各方案的文档和仓库为准。链接只列正文实际引用的一手来源。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;Lynx 文档与集成文档 — &lt;a class="link" href="https://lynxjs.org/next/llms.txt" target="_blank" rel="noopener"
+ &gt;lynxjs.org/next/llms.txt&lt;/a&gt; · &lt;a class="link" href="https://lynxjs.org/3.8/guide/start/integrate-with-existing-apps.html" target="_blank" rel="noopener"
+ &gt;integrate-with-existing-apps&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;React Native 架构文档 — &lt;a class="link" href="https://reactnative.dev/architecture/bundled-hermes" target="_blank" rel="noopener"
+ &gt;reactnative.dev/architecture/bundled-hermes&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Flutter Impeller 文档 — &lt;a class="link" href="https://docs.flutter.dev/perf/impeller" target="_blank" rel="noopener"
+ &gt;docs.flutter.dev/perf/impeller&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Kotlin Multiplatform FAQ — &lt;a class="link" href="https://kotlinlang.org/docs/multiplatform/faq.html" target="_blank" rel="noopener"
+ &gt;kotlinlang.org/docs/multiplatform/faq&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Hippy 仓库 — &lt;a class="link" href="https://github.com/Tencent/Hippy" target="_blank" rel="noopener"
+ &gt;github.com/Tencent/Hippy&lt;/a&gt;；Weex 仓库 — &lt;a class="link" href="https://github.com/apache/incubator-weex/issues" target="_blank" rel="noopener"
+ &gt;github.com/apache/incubator-weex&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;NativeScript 文档 — &lt;a class="link" href="https://docs.nativescript.org/" target="_blank" rel="noopener"
+ &gt;docs.nativescript.org&lt;/a&gt;；Capacitor 文档 — &lt;a class="link" href="https://capacitorjs.com/docs/next/guides/live-reload" target="_blank" rel="noopener"
+ &gt;capacitorjs.com/docs&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;.NET MAUI — &lt;a class="link" href="https://learn.microsoft.com/vi-vn/dotnet/maui/what-is-maui?view=net-maui-9.0" target="_blank" rel="noopener"
+ &gt;Microsoft Learn&lt;/a&gt;；uni-app — &lt;a class="link" href="https://uniapp.dcloud.net.cn/tutorial/" target="_blank" rel="noopener"
+ &gt;uniapp.dcloud.net.cn&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;ArkUI 文档 — &lt;a class="link" href="https://developer.huawei.com/consumer/en/doc/doccenter-capabilities/arkts-ui-development-overview" target="_blank" rel="noopener"
+ &gt;华为开发者文档&lt;/a&gt;；Kraken 开源文 — &lt;a class="link" href="https://developer.aliyun.com/article/821449" target="_blank" rel="noopener"
+ &gt;阿里云开发者社区&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Airbnb Server-Driven UI 工程博客 — &lt;a class="link" href="https://medium.com/airbnb-engineering/a-deep-dive-into-airbnbs-server-driven-ui-system-842244c5f5" target="_blank" rel="noopener"
+ &gt;medium.com/airbnb-engineering&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;小程序容器 — FinClip 开发者文档、阿里云 mPaaS 帮助中心（厂商文档）&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Taro 最新 v4.3.3（2026-11-13），来源为 NervJS/taro 发布页。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;uni-app wgt 热更新机制成立：.wgt 包下发后用 plus.runtime.install() 安装，重启生效（DCloud 插件市场文档与 H5+ 接口说明交叉确认）。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;ArkUI-X 已删去无一手出处的动态化说法，只保留已确认的跨平台部分。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;小程序容器（FinClip / mPaaS）已换厂商文档口径：FinClip 兼容微信语法、支持热更新与离线包；mPaaS 支持动态发布与灰度发布。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;.NET MAUI 在 .NET 11 迁 CoreCLR 已由 Microsoft .NET 博客（2026-05-13）确认，自 Preview 4 起默认。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Capacitor 第一方有 Ionic Appflow Live Updates，已宣布 2027-12-31 关停。&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</description></item></channel></rss>
