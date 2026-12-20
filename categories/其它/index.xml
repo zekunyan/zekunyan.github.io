@@ -1,4 +1,135 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>其它 on 土土哥的技术 Blog</title><link>https://tutuge.me/categories/%E5%85%B6%E5%AE%83/</link><description>Recent content in 其它 on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Sat, 12 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/categories/%E5%85%B6%E5%AE%83/index.xml" rel="self" type="application/rss+xml"/><item><title>App 跨端 &amp; 动态化方案对比：15 个方案，五条路线</title><link>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</link><pubDate>Fri, 11 Dec 2026 16:10:30 +0000</pubDate><guid>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</guid><description>&lt;img src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/cover.png" alt="Featured image of post App 跨端 &amp; 动态化方案对比：15 个方案，五条路线" /&gt;&lt;p&gt;跨端 = 怎么写，动态化 = 怎么变，是两个独立问题，要分开比。这篇以图为主：框架图定全局，架构图讲每组怎么渲染，流程图看怎么下发、怎么选型，文字只补图说不清的。&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>其它 on 土土哥的技术 Blog</title><link>https://tutuge.me/categories/%E5%85%B6%E5%AE%83/</link><description>Recent content in 其它 on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Sun, 20 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/categories/%E5%85%B6%E5%AE%83/index.xml" rel="self" type="application/rss+xml"/><item><title>Xcode 之外：xtool 怎么在 Linux 上打包 iOS App</title><link>https://tutuge.me/2026/12/20/xtool-linux-ios-app/</link><pubDate>Sun, 20 Dec 2026 05:17:13 +0000</pubDate><guid>https://tutuge.me/2026/12/20/xtool-linux-ios-app/</guid><description>&lt;img src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/cover.png" alt="Featured image of post Xcode 之外：xtool 怎么在 Linux 上打包 iOS App" /&gt;&lt;p&gt;iOS 开发一直离不开 Mac 和 Xcode。xtool 在 Linux 和 Windows（WSL）上完成构建、签名和装机：开源 Swift toolchain 负责编译，自己对接 Apple Developer Services 完成签名，再经 usbmuxd 装到真机。它替代的是 Xcode 的构建流水线，不替代 Apple 的 SDK 和账号体系。&lt;/p&gt;
+&lt;h2 id="前言"&gt;&lt;a href="#%e5%89%8d%e8%a8%80" class="header-anchor"&gt;&lt;/a&gt;前言
+&lt;/h2&gt;&lt;p&gt;写 iOS App，先得有一台 Mac。Xcode 只跑在 macOS 上，编译、签名、装到真机，每一步都在 Xcode 里完成。手头只有 Linux，或者想在 Linux CI 上构建，办法通常是再备一台 Mac，或者租云 Mac。&lt;/p&gt;
+&lt;p&gt;xtool 是 2024 年底出现的开源项目，作者 Kabir Oberai，2025 年 5 月在 Swift Forums 正式发布。仓库首页写的是：&lt;em&gt;“Cross-platform Xcode replacement. Build and deploy iOS apps with SwiftPM on Linux, Windows, macOS”&lt;/em&gt;。到 2026 年 12 月，仓库约 1.75 万 stars，最新稳定版 1.24.0，2.0 正在 beta。&lt;/p&gt;
+&lt;p&gt;**xtool 覆盖从源码到真机的整条流水线。**Linux/WSL 上用开源 Swift toolchain 加从 Xcode.xip 提取的 Darwin SDK 编译 SwiftPM 工程，证书、描述文件和签名由它自己对接 Apple Developer Services 完成，再经 usbmuxd 装到真机。编辑器、模拟器和上架不在范围内，SDK 和 Apple 账号也省不掉。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · xtool 的构建流水线：编译、签名、部署三个环节全部在 Linux 上完成，Apple 一侧只剩 SDK 文件和账号服务。" class="gallery-image" data-flex-basis="837px" data-flex-grow="348" height="562" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-01.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · xtool 的构建流水线：编译、签名、部署三个环节全部在 Linux 上完成，Apple 一侧只剩 SDK 文件和账号服务。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · xtool 的系统分层：五层里只有 Darwin SDK 和 Apple 账号服务来自 Apple，其余是开源组件或自有实现。" class="gallery-image" data-flex-basis="485px" data-flex-grow="202" height="968" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-02.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · xtool 的系统分层：五层里只有 Darwin SDK 和 Apple 账号服务来自 Apple，其余是开源组件或自有实现。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://github.com/xtool-org/xtool" target="_blank" rel="noopener"
+ &gt;github.com/xtool-org/xtool&lt;/a&gt; · &lt;a class="link" href="https://forums.swift.org/t/xtool-cross-platform-xcode-replacement-build-ios-apps-on-linux-and-more/79803" target="_blank" rel="noopener"
+ &gt;Swift Forums 发布帖&lt;/a&gt;&lt;/p&gt;
+&lt;h2 id="问题三件事分别受什么限制"&gt;&lt;a href="#%e9%97%ae%e9%a2%98%e4%b8%89%e4%bb%b6%e4%ba%8b%e5%88%86%e5%88%ab%e5%8f%97%e4%bb%80%e4%b9%88%e9%99%90%e5%88%b6" class="header-anchor"&gt;&lt;/a&gt;问题：三件事分别受什么限制
+&lt;/h2&gt;&lt;p&gt;「在 Linux 上打包 iOS App」拆开是三件事，限制来源各不相同。&lt;/p&gt;
+&lt;p&gt;**编译器跨平台，SDK 不跨平台。**Swift 编译器本身是开源的，swift.org 提供 Linux 版 toolchain。缺的是 Darwin SDK——iOS 的系统框架头文件和库，只随 Xcode 分发，而 Xcode 只跑 macOS。&lt;/p&gt;
+&lt;p&gt;**证书和描述文件在 Apple 服务器上。**真机运行要求 App 带有效签名。Certificate、App ID、Provisioning Profile 的生成通常由 Xcode 的 automatic signing 自动完成，背后是 Apple Developer Services 的接口。&lt;/p&gt;
+&lt;p&gt;**和 iPhone 通信需要协议实现。**把签好名的 .app 装进未越狱的 iPhone，走的是 Apple 的设备通信协议。macOS 上由 Xcode 和系统服务处理，Linux 上要靠 usbmuxd 这类开源实现。&lt;/p&gt;
+&lt;p&gt;难点在后两件：签名要对接 Apple 的服务，装机要实现设备通信协议。xtool 的实现工作量主要在这两处。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · Xcode 功能拆分：构建、签名、安装是流水线，编辑器、模拟器、Instruments 是开发环境，xtool 只替代前者。" class="gallery-image" data-flex-basis="800px" data-flex-grow="333" height="588" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-03.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · Xcode 功能拆分：构建、签名、安装是流水线，编辑器、模拟器、Instruments 是开发环境，xtool 只替代前者。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="划边界它替代什么不替代什么"&gt;&lt;a href="#%e5%88%92%e8%be%b9%e7%95%8c%e5%ae%83%e6%9b%bf%e4%bb%a3%e4%bb%80%e4%b9%88%e4%b8%8d%e6%9b%bf%e4%bb%a3%e4%bb%80%e4%b9%88" class="header-anchor"&gt;&lt;/a&gt;划边界：它替代什么，不替代什么
+&lt;/h2&gt;&lt;p&gt;“Xcode replacement”是仓库首页的说法，实际替代范围只有构建流水线。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="对照图 · xtool 的替代范围：构建、签名、安装三件事归它；SDK、账号、模拟器、上架仍然归 Apple。" class="gallery-image" data-flex-basis="490px" data-flex-grow="204" height="960" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-04.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;对照图 · xtool 的替代范围：构建、签名、安装三件事归它；SDK、账号、模拟器、上架仍然归 Apple。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="原理四个环节怎么走"&gt;&lt;a href="#%e5%8e%9f%e7%90%86%e5%9b%9b%e4%b8%aa%e7%8e%af%e8%8a%82%e6%80%8e%e4%b9%88%e8%b5%b0" class="header-anchor"&gt;&lt;/a&gt;原理：四个环节怎么走
+&lt;/h2&gt;&lt;p&gt;四个环节：编译、构建、签名、部署。能用现成开源组件和公开协议的地方用现成的，缺的部分 xtool 自己实现。&lt;/p&gt;
+&lt;h3 id="编译开源-toolchain--提取的-darwin-sdk"&gt;&lt;a href="#%e7%bc%96%e8%af%91%e5%bc%80%e6%ba%90-toolchain--%e6%8f%90%e5%8f%96%e7%9a%84-darwin-sdk" class="header-anchor"&gt;&lt;/a&gt;编译：开源 toolchain + 提取的 Darwin SDK
+&lt;/h3&gt;&lt;p&gt;Linux 上装 swift.org 的 Swift toolchain（文档要求 Swift 6.4），&lt;code&gt;swiftc&lt;/code&gt; 和 SwiftPM 都有。编译器本身跨平台，这一步没有障碍。&lt;/p&gt;
+&lt;p&gt;SDK 要自己准备：用自己的 Apple ID 从 developer.apple.com 下载 Xcode.xip（文档写的是 Xcode 27.1，数 GB），&lt;code&gt;xtool setup&lt;/code&gt; 解包后生成并安装 Darwin Swift SDK，也就是 SwiftPM 交叉编译用的 SDK bundle。之后 &lt;code&gt;swift sdk list&lt;/code&gt; 里能看到 &lt;code&gt;darwin&lt;/code&gt;，SwiftPM 就能以 iOS 为目标交叉编译。xtool 本身不分发任何 Apple SDK 或工具链文件。&lt;/p&gt;
+&lt;p&gt;体积不小：1.20.0 起的新布局把整个 &lt;code&gt;Xcode.app/Contents/Developer&lt;/code&gt; 打包进来，占约 7GB。&lt;code&gt;xtool sdk install --slim&lt;/code&gt; 可以缩减，CI 这类临时环境用得上。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · Darwin SDK 提取：SDK 文件始终由用户自备，xtool 只做提取和注册，不分发任何 Apple 文件。" class="gallery-image" data-flex-basis="824px" data-flex-grow="343" height="496" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-05.png" width="1704"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · Darwin SDK 提取：SDK 文件始终由用户自备，xtool 只做提取和注册，不分发任何 Apple 文件。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="构建swiftpm-工程--xtoolyml-声明"&gt;&lt;a href="#%e6%9e%84%e5%bb%baswiftpm-%e5%b7%a5%e7%a8%8b--xtoolyml-%e5%a3%b0%e6%98%8e" class="header-anchor"&gt;&lt;/a&gt;构建：SwiftPM 工程 + xtool.yml 声明
+&lt;/h3&gt;&lt;p&gt;工程就是普通 Swift package 加一个 &lt;code&gt;xtool.yml&lt;/code&gt;，里面声明 bundleID、product、Info.plist 路径、图标、entitlements、资源文件、App Extensions 等。App 本体是一个 &lt;code&gt;.library&lt;/code&gt; product，由 xtool 打包成 .app，而不是 executable。&lt;/p&gt;
+&lt;p&gt;1.x 经 SwiftPM 构建，IDE 支持走 BSP（Build Server Protocol，生成 &lt;code&gt;.bsp/xtool.json&lt;/code&gt; 给 SourceKit-LSP）。2.0 起改对接 SwiftBuild，也就是与 Xcode 同源的构建引擎，SwiftPM 只做依赖解析。链接用 ld64.lld 等 LLVM 工具。&lt;/p&gt;
+&lt;p&gt;2.0 beta 宣称构建速度比 xcodebuild 快 2–3 倍、warm build 目标 15 倍。这是项目方宣称，没有公开基准。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · .app bundle 结构：App 本体是 .library product，由 xtool 按 xtool.yml 的声明组装成标准 .app 目录。" class="gallery-image" data-flex-basis="524px" data-flex-grow="218" height="780" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-06.png" width="1704"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · .app bundle 结构：App 本体是 .library product，由 xtool 按 xtool.yml 的声明组装成标准 .app 目录。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="签名自己对接-apple-developer-services"&gt;&lt;a href="#%e7%ad%be%e5%90%8d%e8%87%aa%e5%b7%b1%e5%af%b9%e6%8e%a5-apple-developer-services" class="header-anchor"&gt;&lt;/a&gt;签名：自己对接 Apple Developer Services
+&lt;/h3&gt;&lt;p&gt;&lt;code&gt;xtool dev&lt;/code&gt; 首次运行时，把 Xcode automatic signing 做的事自动做一遍：连接 Apple Developer Services、把设备注册到账号、生成 Certificate、App ID 和 Provisioning Profile、给 App 签名。entitlements 通过 &lt;code&gt;.entitlements&lt;/code&gt; 文件加 &lt;code&gt;xtool.yml&lt;/code&gt; 的 &lt;code&gt;entitlementsPath&lt;/code&gt; 声明，xtool 做 capability 映射，部分 entitlement（如 Network Extension）需要付费账号。&lt;/p&gt;
+&lt;p&gt;要付费 Developer Program，走 Apple 公开接口。文档说凭证只发给 Apple。&lt;/p&gt;
+&lt;p&gt;任意账号可用，包括免费账号，但走的是私有认证协议（GrandSlam / Anisette）。Apple 一改协议就可能中断，历史上多次为此发修复版。&lt;/p&gt;
+&lt;p&gt;release notes 里能看到内部组件：&lt;code&gt;gsa&lt;/code&gt; 负责 Apple ID 登录认证，1.23.0 改过设备指纹，1.24.0 修过登录 HTTP 503。签名未见使用 ldid / zsign 的证据，应为 XKit 库的自有实现，这一点没有官方说明。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · automatic signing：前四步与 Apple 服务器交互，第五步在本地完成；Xcode 里自动发生的事，xtool 逐项自己实现。" class="gallery-image" data-flex-basis="518px" data-flex-grow="216" height="788" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-07.png" width="1704"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · automatic signing：前四步与 Apple 服务器交互，第五步在本地完成；Xcode 里自动发生的事，xtool 逐项自己实现。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="部署usbmuxd-走-usb-装到真机"&gt;&lt;a href="#%e9%83%a8%e7%bd%b2usbmuxd-%e8%b5%b0-usb-%e8%a3%85%e5%88%b0%e7%9c%9f%e6%9c%ba" class="header-anchor"&gt;&lt;/a&gt;部署：usbmuxd 走 USB 装到真机
+&lt;/h3&gt;&lt;p&gt;Linux 上经 usbmuxd 与 libimobiledevice 栈通过 USB 和 iPhone 通信，完成安装和启动。Windows 需要 WSL 加 USBIPD 做 USB passthrough，把设备透传进 WSL。&lt;/p&gt;
+&lt;p&gt;依赖构成是非官方信息：第三方分析仓库 Dockerfile 后认为，Linux 镜像从源码编译并固定了多个 libimobiledevice 依赖（如 libplist 2.6.0）。文档未逐项确认，这里按第三方分析标注。&lt;/p&gt;
+&lt;p&gt;首次装机要在手机上开启 Developer Mode，并信任开发者证书（设置 → 通用 → VPN 与设备管理）。子命令有 &lt;code&gt;setup / auth / sdk / new / dev / ds / devices / install / uninstall / launch&lt;/code&gt;；其中 &lt;code&gt;xtool install&lt;/code&gt; 可以把现成的 .ipa 签名装机，不限于自己编译的 App。&lt;/p&gt;
+&lt;p&gt;xtool 本身用 Swift 写，也以 Swift Package 形式提供 XKit / XToolSupport 库，别的程序可以调用它的 Developer Services 和设备交互。CLI 遵循 semver，Swift 接口不保证稳定。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · 部署路径：usbmuxd 与 libimobiledevice 栈是 Linux 侧与 iPhone 通信的通道，Windows 需要先把 USB 设备透传进 WSL。依赖构成细节来自第三方分析，非官方文档。" class="gallery-image" data-flex-basis="688px" data-flex-grow="286" height="594" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-08.png" width="1704"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · 部署路径：usbmuxd 与 libimobiledevice 栈是 Linux 侧与 iPhone 通信的通道，Windows 需要先把 USB 设备透传进 WSL。依赖构成细节来自第三方分析，非官方文档。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;来源：&lt;a class="link" href="https://xtool.sh/documentation/xtool/installation-linux/" target="_blank" rel="noopener"
+ &gt;xtool.sh Linux 安装文档&lt;/a&gt; · &lt;a class="link" href="https://github.com/xtool-org/xtool/releases" target="_blank" rel="noopener"
+ &gt;GitHub releases&lt;/a&gt;&lt;/p&gt;
+&lt;h2 id="上手linux-最小流程"&gt;&lt;a href="#%e4%b8%8a%e6%89%8blinux-%e6%9c%80%e5%b0%8f%e6%b5%81%e7%a8%8b" class="header-anchor"&gt;&lt;/a&gt;上手：Linux 最小流程
+&lt;/h2&gt;&lt;p&gt;需要先准备三样：Swift 6.4 toolchain（swift.org）、usbmuxd（&lt;code&gt;sudo apt-get install usbmuxd&lt;/code&gt;）、Xcode.xip（Apple ID 从 developer.apple.com 下载）。Windows 另需 WSL + USBIPD。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-bash" data-lang="bash"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;# 装 xtool（AppImage，按架构下载）&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;curl -fL &lt;span class="s2"&gt;&amp;#34;https://github.com/xtool-org/xtool/releases/latest/download/xtool-&lt;/span&gt;&lt;span class="k"&gt;$(&lt;/span&gt;uname -m&lt;span class="k"&gt;)&lt;/span&gt;&lt;span class="s2"&gt;.AppImage&amp;#34;&lt;/span&gt; -o xtool
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;chmod +x xtool &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; sudo mv xtool /usr/local/bin/
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;xtool setup &lt;span class="c1"&gt;# 一次性：选登录方式 + 给 Xcode.xip 路径，生成 Darwin SDK&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;xtool new MyApp &lt;span class="c1"&gt;# 生成 SwiftPM 工程（Package.swift + xtool.yml + SwiftUI 模板）&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nb"&gt;cd&lt;/span&gt; MyApp
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;xtool dev &lt;span class="c1"&gt;# 编译 → 注册设备 → 生成证书/App ID/描述文件 → 签名 → USB 装机运行&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;img alt="流程图 · xtool dev：编译、签名、安装、启动四步串行执行，签名材料首次生成后缓存复用。" class="gallery-image" data-flex-basis="1040px" data-flex-grow="433" height="452" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-09.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · xtool dev：编译、签名、安装、启动四步串行执行，签名材料首次生成后缓存复用。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;macOS 上也能用（&lt;code&gt;brew install xtool-org/tap/xtool&lt;/code&gt;），但仍要装 Xcode 提供 SDK 和 toolchain，只是不用它的构建系统。在 Mac 上它提供的是更轻量、声明式的构建方式；作者本人在 Mac、Asahi Linux、Bootcamp 双系统下都在用。&lt;/p&gt;
+&lt;h2 id="能力边界支持什么不支持什么"&gt;&lt;a href="#%e8%83%bd%e5%8a%9b%e8%be%b9%e7%95%8c%e6%94%af%e6%8c%81%e4%bb%80%e4%b9%88%e4%b8%8d%e6%94%af%e6%8c%81%e4%bb%80%e4%b9%88" class="header-anchor"&gt;&lt;/a&gt;能力边界：支持什么，不支持什么
+&lt;/h2&gt;&lt;p&gt;主路线是 SwiftUI。状态以 2026-12-12 的稳定版 1.24.0 和 2.0.0-beta.2 为准，beta 的单独标注。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · 能力状态分布：SwiftUI 主路线完整，缺口集中在 Xcode 专有格式（Storyboard、asset catalogs）和非 macOS 模拟器。" class="gallery-image" data-flex-basis="1022px" data-flex-grow="426" height="460" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-10.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · 能力状态分布：SwiftUI 主路线完整，缺口集中在 Xcode 专有格式（Storyboard、asset catalogs）和非 macOS 模拟器。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="能力矩阵 · xtool 支持范围：SwiftUI 主路线完整，Xcode 工程构建在 2.0 beta 补齐中；Storyboard、asset catalogs、模拟器是 Linux 路线的主要缺口。" class="gallery-image" data-flex-basis="221px" data-flex-grow="92" height="2122" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-11.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;能力矩阵 · xtool 支持范围：SwiftUI 主路线完整，Xcode 工程构建在 2.0 beta 补齐中；Storyboard、asset catalogs、模拟器是 Linux 路线的主要缺口。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="对比和其它方案差在哪"&gt;&lt;a href="#%e5%af%b9%e6%af%94%e5%92%8c%e5%85%b6%e5%ae%83%e6%96%b9%e6%a1%88%e5%b7%ae%e5%9c%a8%e5%93%aa" class="header-anchor"&gt;&lt;/a&gt;对比：和其它方案差在哪
+&lt;/h2&gt;&lt;p&gt;同类方案不少，各自只覆盖流水线的一段。xtool 覆盖从源码到真机的整段。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="对照图 · 五种方案的流水线覆盖：只有 Xcode 和 xtool 同时覆盖编译、签名、装机；xtool 缺模拟器，不能直接上架。" class="gallery-image" data-flex-basis="530px" data-flex-grow="221" height="886" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-12.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;对照图 · 五种方案的流水线覆盖：只有 Xcode 和 xtool 同时覆盖编译、签名、装机；xtool 缺模拟器，不能直接上架。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img alt="对照表 · 五种方案的覆盖范围：只有 Xcode 和 xtool 覆盖从源码到真机的整段，区别在运行平台和功能完整度。" class="gallery-image" data-flex-basis="357px" data-flex-grow="148" height="1316" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-13.png" width="1960"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;对照表 · 五种方案的覆盖范围：只有 Xcode 和 xtool 覆盖从源码到真机的整段，区别在运行平台和功能完整度。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="限制"&gt;&lt;a href="#%e9%99%90%e5%88%b6" class="header-anchor"&gt;&lt;/a&gt;限制
+&lt;/h2&gt;&lt;p&gt;学习、自用、个人项目没问题。正式发布流水线暂时不要建在它上面。&lt;/p&gt;
+&lt;h3 id="免费-apple-id-的限制"&gt;&lt;a href="#%e5%85%8d%e8%b4%b9-apple-id-%e7%9a%84%e9%99%90%e5%88%b6" class="header-anchor"&gt;&lt;/a&gt;免费 Apple ID 的限制
+&lt;/h3&gt;&lt;p&gt;这是 Apple 的规则，不是 xtool 的限制，但每天用都会碰到。付费 Developer Program（$99/年）才有长效 profile 和上架资格。&lt;/p&gt;
+&lt;p&gt;7 天（App 过期，需重装续签）；3 个（每台设备自签 App 上限）；10 个（App ID / 7 天）；3 台（设备上限）。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · 免费账号的 7 天周期：过期后重跑 xtool dev 即可续签，付费账号无此周期。" class="gallery-image" data-flex-basis="834px" data-flex-grow="347" height="248" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/20/xtool-linux-ios-app/fig-14.png" width="862"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 免费账号的 7 天周期：过期后重跑 xtool dev 即可续签，付费账号无此周期。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="sdk-许可范围"&gt;&lt;a href="#sdk-%e8%ae%b8%e5%8f%af%e8%8c%83%e5%9b%b4" class="header-anchor"&gt;&lt;/a&gt;SDK 许可范围
+&lt;/h3&gt;&lt;p&gt;Xcode 与 Apple SDK 的协议授权范围是 Apple 硬件加 macOS，在 Linux / Windows 上使用 SDK 不在授权范围内。xtool 不分发 SDK，要求用户自备并自负合规。所以它只适合学习和自用，不是 Apple 认可的发布路径。&lt;/p&gt;
+&lt;h3 id="apple-id-登录走私有协议"&gt;&lt;a href="#apple-id-%e7%99%bb%e5%bd%95%e8%b5%b0%e7%a7%81%e6%9c%89%e5%8d%8f%e8%ae%ae" class="header-anchor"&gt;&lt;/a&gt;Apple ID 登录走私有协议
+&lt;/h3&gt;&lt;p&gt;免费账号路线依赖对 GrandSlam / Anisette 私有认证协议的逆向实现，Apple 随时可能改。历史上 1.23.0、1.24.0、2.0 beta.2 都发过登录修复，更新后需要重新登录。社区建议用备用 Apple ID 而不是主账号；付费账号可以用 API Key 通道避开这个问题。&lt;/p&gt;
+&lt;h3 id="单人维护20-仍是-beta"&gt;&lt;a href="#%e5%8d%95%e4%ba%ba%e7%bb%b4%e6%8a%a420-%e4%bb%8d%e6%98%af-beta" class="header-anchor"&gt;&lt;/a&gt;单人维护，2.0 仍是 beta
+&lt;/h3&gt;&lt;p&gt;作者就一个人，要替代的又是 Xcode 这么大一个工具。近一年约 11 个 release，更新活跃，但 2.0 beta 明确无稳定性保证。Swift toolchain、Xcode.xip、xtool 三者版本需要匹配，升级时可能要重装 Darwin SDK。&lt;/p&gt;
+&lt;h3 id="工程类型的约束"&gt;&lt;a href="#%e5%b7%a5%e7%a8%8b%e7%b1%bb%e5%9e%8b%e7%9a%84%e7%ba%a6%e6%9d%9f" class="header-anchor"&gt;&lt;/a&gt;工程类型的约束
+&lt;/h3&gt;&lt;p&gt;1.x 只构建 SwiftPM 工程。React Native / Expo 这类 xcworkspace 加 CocoaPods 的工程构建不了，第三方实测的办法是云 Mac 构建 unsigned ipa，再用 xtool 签名装机。2.0 beta 的 xcodeproj 支持在 Linux 上仍有缺口。&lt;/p&gt;
+&lt;h3 id="实操细节"&gt;&lt;a href="#%e5%ae%9e%e6%93%8d%e7%bb%86%e8%8a%82" class="header-anchor"&gt;&lt;/a&gt;实操细节
+&lt;/h3&gt;&lt;p&gt;第三方实测记录：WSL 下 Swift toolchain 二进制需要全量软链进 PATH 才被 xtool 找到；比文档要求更新的 Xcode.xip（如 27.3 RC）实测可用；非交互环境（Docker）里证书撤销确认需要 TTY。&lt;/p&gt;
+&lt;h2 id="总结"&gt;&lt;a href="#%e6%80%bb%e7%bb%93" class="header-anchor"&gt;&lt;/a&gt;总结
+&lt;/h2&gt;&lt;p&gt;**iOS App 的构建流水线本身并不需要 macOS：**编译器开源，SDK 可以提取，签名接口可以自己对接，设备协议有开源实现。Xcode 把这四件事做在一个应用里，xtool 把它们拆开，每件换一个跨平台的实现。&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;**适合：**没有 Mac 想写 SwiftUI App、Linux / WSL 主力开发、个人项目装真机自用、Linux CI 里做构建验证。&lt;/li&gt;
+&lt;li&gt;**不适合：**依赖 Storyboard / asset catalogs 的既有工程、需要模拟器和图形调试的日常开发、正式上架发布流水线。&lt;/li&gt;
+&lt;li&gt;**限制同样明确：**SDK 许可不在授权范围内，免费账号 7 天续签，Apple ID 私有协议随时可能中断，项目单人维护。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;2.0 在补 xcodeproj 构建和 SwiftBuild 引擎。正式版出来后，Linux 上构建既有 Xcode 工程会少几个缺口；能不能进团队的构建流水线，到时候再看。&lt;/p&gt;
+&lt;h2 id="核实说明"&gt;&lt;a href="#%e6%a0%b8%e5%ae%9e%e8%af%b4%e6%98%8e" class="header-anchor"&gt;&lt;/a&gt;核实说明
+&lt;/h2&gt;&lt;p&gt;写这篇时逐项核对过几个容易写错的点，结论如下，拿不准的都保留了标注：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;上架&lt;/strong&gt;：不能直接上架。CLI 没有 upload 类命令，2.0.0-beta.2 的 release notes 也未提及，作者 2025 年的口径没有变。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Objective-C / C / C++&lt;/strong&gt;：官方没有明确承诺，本文没有实测，能力矩阵里标为「无明确承诺」。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;签名实现&lt;/strong&gt;：未见 ldid / zsign 依赖，应为 XKit 自有实现；设备通信是 usbmuxd + libimobiledevice 栈，依赖构成细节来自第三方分析，非官方文档。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;2.0 与构建速度&lt;/strong&gt;：2.0 仍是 beta.2，没有正式版日期；Linux 上 asset catalogs、app intents、storyboards 暂不支持；2–3 倍构建速度是项目方宣称，没有公开基准。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;xtool.yml 字段&lt;/strong&gt;：本文只写官方文档确认的字段，不宣称是全集。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="参考"&gt;&lt;a href="#%e5%8f%82%e8%80%83" class="header-anchor"&gt;&lt;/a&gt;参考
+&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;a class="link" href="https://github.com/xtool-org/xtool" target="_blank" rel="noopener"
+ &gt;xtool-org/xtool — GitHub 仓库&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://github.com/xtool-org/xtool/releases" target="_blank" rel="noopener"
+ &gt;xtool releases — 版本与 2.0 beta 说明&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://xtool.sh/documentation/xtool/installation-linux/" target="_blank" rel="noopener"
+ &gt;xtool 文档 — Linux 安装&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://xtool.sh/documentation/xtool/installation-macos/" target="_blank" rel="noopener"
+ &gt;xtool 文档 — macOS 安装&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://forums.swift.org/t/xtool-cross-platform-xcode-replacement-build-ios-apps-on-linux-and-more/79803" target="_blank" rel="noopener"
+ &gt;Swift Forums — xtool 发布帖（作者 Kabir Oberai）&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://docs.github.com/en/billing/reference/actions-runner-pricing?application=GitHub" target="_blank" rel="noopener"
+ &gt;GitHub Docs — Actions runner pricing（CI 费率）&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a class="link" href="https://hysenlabs.com/projects/xtool-org-xtool" target="_blank" rel="noopener"
+ &gt;第三方分析 — xtool 仓库 Dockerfile 与 libimobiledevice 依赖（非官方）&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;数据为 2026-12-12 抓取：约 1.75 万 stars、稳定版 1.24.0（2026-10-26）、2.0.0-beta.2（2026-11-25）、文档要求 Swift 6.4 与 Xcode 27.1。构建速度 2–3 倍为项目方宣称，无公开基准。&lt;/p&gt;</description></item><item><title>App 跨端 &amp; 动态化方案对比：15 个方案，五条路线</title><link>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</link><pubDate>Fri, 11 Dec 2026 16:10:30 +0000</pubDate><guid>https://tutuge.me/2026/12/12/app-cross-platform-dynamic/</guid><description>&lt;img src="https://tutuge.me/assets/2026/12/12/app-cross-platform-dynamic/cover.png" alt="Featured image of post App 跨端 &amp; 动态化方案对比：15 个方案，五条路线" /&gt;&lt;p&gt;跨端 = 怎么写，动态化 = 怎么变，是两个独立问题，要分开比。这篇以图为主：框架图定全局，架构图讲每组怎么渲染，流程图看怎么下发、怎么选型，文字只补图说不清的。&lt;/p&gt;
 &lt;h2 id="先把两个问题分开"&gt;&lt;a href="#%e5%85%88%e6%8a%8a%e4%b8%a4%e4%b8%aa%e9%97%ae%e9%a2%98%e5%88%86%e5%bc%80" class="header-anchor"&gt;&lt;/a&gt;先把两个问题分开
 &lt;/h2&gt;&lt;p&gt;「要跨端，还要能热更新」听起来是一个需求，其实是两个：&lt;strong&gt;跨端 = 怎么写，动态化 = 怎么变。&lt;/strong&gt;&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;结论先放前面：先按渲染路线分五组，再在每组里看动态化。脱离路线谈动态化，没有意义。&lt;/strong&gt;&lt;/p&gt;
