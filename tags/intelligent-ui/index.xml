@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Intelligent UI on 土土哥的技术 Blog</title><link>https://tutuge.me/tags/intelligent-ui/</link><description>Recent content in Intelligent UI on 土土哥的技术 Blog</description><generator>Hugo -- gohugo.io</generator><language>zh-cn</language><copyright>tutuge</copyright><lastBuildDate>Mon, 21 Dec 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://tutuge.me/tags/intelligent-ui/index.xml" rel="self" type="application/rss+xml"/><item><title>ChatGPT 的 Intelligent UI 是怎么做的（译）</title><link>https://tutuge.me/2026/12/21/chatgpt-intelligent-ui-translation/</link><pubDate>Mon, 21 Dec 2026 05:03:53 +0000</pubDate><guid>https://tutuge.me/2026/12/21/chatgpt-intelligent-ui-translation/</guid><description>&lt;img src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/cover.png" alt="Featured image of post ChatGPT 的 Intelligent UI 是怎么做的（译）" /&gt;&lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者说明&lt;/strong&gt;：本文是 OpenAI 官方文章 &lt;em&gt;How we built Intelligent UI in ChatGPT&lt;/em&gt; 的中文翻译，作者 Andrew Chen、Ethan Kay，2026 年 12 月 18 日发布。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;原文：https://openai.com/index/how-we-built-intelligent-ui&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;专业名词保留英文原文。术语首次出现时的大白话说明、以及代码示意的重构说明，都放在单独标注的「译者注」里，与原文内容分开。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;p&gt;人们能问的问题没有上限。模型能力在提升，回答的格式却成了限制：模型懂一道难题，就应该能绘制图表讲清它；模型懂用户的意图，就应该能为这个意图做一个工具。&lt;/p&gt;
+&lt;p&gt;Intelligent UI 让 ChatGPT 用为该回答专门设计的 UI 来回答。新的响应格式决定用户看到什么、怎么交互；为此新建了 server-side compiler、client runtime 和 platform-native renderers。这是 ChatGPT 响应系统自上线以来最大的一批更新之一。原文给出的演示包括：改稿前后的差异对照、两个人何时都醒着的时间对照、最近八次 5K 的配速图表。&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：compiler、runtime、renderer 是这套系统的三层。compiler 在服务端把模型输出编译成程序；runtime 在客户端执行这个程序、处理交互；renderer 把执行结果渲染成各平台的界面。下文逐层展开。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h2 id="markdown-为什么不够用"&gt;&lt;a href="#markdown-%e4%b8%ba%e4%bb%80%e4%b9%88%e4%b8%8d%e5%a4%9f%e7%94%a8" class="header-anchor"&gt;&lt;/a&gt;Markdown 为什么不够用
+&lt;/h2&gt;&lt;p&gt;过去几年 Markdown 够用：紧凑、省 token、可以流式渐进渲染，而且预训练数据里到处都是。它的限制也明确：只有文本和基础格式。&lt;/p&gt;
+&lt;p&gt;扩展回答格式有两条现成路线：让模型直接写 HTML，或者预先做好 answer card（预置回答卡片）。两条路线各有明显短板，Intelligent UI 是第三条。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · 回答格式：从 Markdown 到 Intelligent UI，前三者分别受限于表达力、种类和速度。" class="gallery-image" data-flex-basis="912px" data-flex-grow="380" height="424" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-01.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · 回答格式：从 Markdown 到 Intelligent UI，前三者分别受限于表达力、种类和速度。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="inline-html表达完整生成太慢"&gt;&lt;a href="#inline-html%e8%a1%a8%e8%be%be%e5%ae%8c%e6%95%b4%e7%94%9f%e6%88%90%e5%a4%aa%e6%85%a2" class="header-anchor"&gt;&lt;/a&gt;Inline HTML：表达完整，生成太慢
+&lt;/h3&gt;&lt;p&gt;模型会写 HTML，浏览器和 WebView 能直接显示。这条路线有两个限制。&lt;/p&gt;
+&lt;p&gt;一是生成慢：布局、样式、行为都要逐个 token 写出来，只适合用户愿意等的结果。二是移动端 WebView 的性能问题：多个 WebView 同时存在会崩溃；界面看起来像嵌进对话的网页，接缝明显。&lt;/p&gt;
+&lt;p&gt;Inline HTML 适合一次性的 mini app、建站和部分内嵌图表，不适合每一条回答。&lt;/p&gt;
+&lt;h3 id="prebuilt-answer-cards快而精致种类穷举不完"&gt;&lt;a href="#prebuilt-answer-cards%e5%bf%ab%e8%80%8c%e7%b2%be%e8%87%b4%e7%a7%8d%e7%b1%bb%e7%a9%b7%e4%b8%be%e4%b8%8d%e5%ae%8c" class="header-anchor"&gt;&lt;/a&gt;Prebuilt answer cards：快而精致，种类穷举不完
+&lt;/h3&gt;&lt;p&gt;answer card 由团队预先设计。天气、股价这类格式可预测的问题，卡片快而精致：模型用几个 token 给出参数，客户端原生渲染。&lt;/p&gt;
+&lt;p&gt;问题是需求稍有变化，卡片就失效。天气卡只能显示一个地点；对比两座城市的天气，只能放两张卡，没法并排对比。每天有数十亿条消息，界面的种类无法预先穷举；模型还要判断用不用卡、用哪一张。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · 天气回答：西雅图 53°F 与波特兰 56°F（周日），预置卡片只能并列两张，Intelligent UI 直接给出并排对比、结论和推荐。" class="gallery-image" data-flex-basis="636px" data-flex-grow="265" height="608" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-02.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · 天气回答：西雅图 53°F 与波特兰 56°F（周日），预置卡片只能并列两张，Intelligent UI 直接给出并排对比、结论和推荐。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="四种格式的对比"&gt;&lt;a href="#%e5%9b%9b%e7%a7%8d%e6%a0%bc%e5%bc%8f%e7%9a%84%e5%af%b9%e6%af%94" class="header-anchor"&gt;&lt;/a&gt;四种格式的对比
+&lt;/h2&gt;&lt;p&gt;原文用一张表对比 Markdown、Prebuilt card、HTML·JS 和 Intelligent UI 在模型表达力、请求覆盖、响应速度、平台原生渲染和流式五项上的表现（评级为 Limited / Partial / Strong）。按原文论述整理如下：&lt;/p&gt;
+&lt;table&gt;
+	&lt;thead&gt;
+			&lt;tr&gt;
+					&lt;th&gt;&lt;/th&gt;
+					&lt;th&gt;Markdown&lt;/th&gt;
+					&lt;th&gt;Prebuilt card&lt;/th&gt;
+					&lt;th&gt;HTML · JS&lt;/th&gt;
+					&lt;th&gt;Intelligent UI&lt;/th&gt;
+			&lt;/tr&gt;
+	&lt;/thead&gt;
+	&lt;tbody&gt;
+			&lt;tr&gt;
+					&lt;td&gt;模型表达力&lt;/td&gt;
+					&lt;td&gt;文本与基础格式&lt;/td&gt;
+					&lt;td&gt;限于预置版式&lt;/td&gt;
+					&lt;td&gt;完整&lt;/td&gt;
+					&lt;td&gt;组件自由组合&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;请求覆盖&lt;/td&gt;
+					&lt;td&gt;通用&lt;/td&gt;
+					&lt;td&gt;种类无法穷举&lt;/td&gt;
+					&lt;td&gt;通用&lt;/td&gt;
+					&lt;td&gt;按问题生成界面&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;响应速度&lt;/td&gt;
+					&lt;td&gt;快，省 token&lt;/td&gt;
+					&lt;td&gt;快，几个 token 给参数&lt;/td&gt;
+					&lt;td&gt;慢，布局样式逐 token 生成&lt;/td&gt;
+					&lt;td&gt;日常聊天的速度&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;平台原生渲染&lt;/td&gt;
+					&lt;td&gt;文本渲染&lt;/td&gt;
+					&lt;td&gt;客户端原生渲染&lt;/td&gt;
+					&lt;td&gt;WebView，接缝明显&lt;/td&gt;
+					&lt;td&gt;native views&lt;/td&gt;
+			&lt;/tr&gt;
+			&lt;tr&gt;
+					&lt;td&gt;流式&lt;/td&gt;
+					&lt;td&gt;渐进渲染&lt;/td&gt;
+					&lt;td&gt;参数齐了才出卡&lt;/td&gt;
+					&lt;td&gt;交互等末尾 JS 写完&lt;/td&gt;
+					&lt;td&gt;内容与控件分块流式&lt;/td&gt;
+			&lt;/tr&gt;
+	&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;&lt;em&gt;原理图 · 四种格式：五项能力对比，整理自原文对比表与正文论述。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;目标因此定为三项：HTML 的表达范围、answer card 的精致度、日常聊天的响应速度。Intelligent UI 要三者兼得。&lt;/p&gt;
+&lt;h2 id="格式设计primitive-components"&gt;&lt;a href="#%e6%a0%bc%e5%bc%8f%e8%ae%be%e8%ae%a1primitive-components" class="header-anchor"&gt;&lt;/a&gt;格式设计：primitive components
+&lt;/h2&gt;&lt;p&gt;格式设计要在表达力、速度、精致度、原生感、熟悉的语法和 token 效率之间取平衡。原文的最小例子是一个义卖（bake sale）计数：Markdown 标题、JavaScript 的 useState、JSX 按钮，显示已筹集 $20。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-gdscript3" data-lang="gdscript3"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="c1"&gt;# Bake sale&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="k"&gt;const&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;raised&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;setRaised&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;useState&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;20&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="n"&gt;Text&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;$&lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="n"&gt;raised&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="n"&gt;raised&lt;/span&gt;&lt;span class="o"&gt;&amp;lt;/&lt;/span&gt;&lt;span class="n"&gt;Text&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="ne"&gt;Button&lt;/span&gt; &lt;span class="n"&gt;onClick&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="p"&gt;{()&lt;/span&gt; &lt;span class="o"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="n"&gt;setRaised&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;raised&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="mi"&gt;5&lt;/span&gt;&lt;span class="p"&gt;)}&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="n"&gt;Add&lt;/span&gt; &lt;span class="o"&gt;$&lt;/span&gt;&lt;span class="mi"&gt;5&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="o"&gt;&amp;lt;/&lt;/span&gt;&lt;span class="ne"&gt;Button&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：上面代码按原文描述的最小例子重构，是示意，不是原文逐字代码。它说明格式的构成：Markdown 写文本，JavaScript 管状态，JSX 写界面结构，三者混在同一份输出里。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;p&gt;机制上，模型用一组低层的 primitive components，以 JSX 语法组合界面，交互用 JavaScript 写。形式像 HTML，但组件是自研的 box、text，不是 div、span。粒度做了取舍：低到能组合出没预想过的界面，又抽象到不用每次重建整套 UI 系统。&lt;/p&gt;
+&lt;p&gt;交互采用 React 式的 state、bindings 和 callbacks。JavaScript 功能完整，同时 state primitives 要适合所有平台、并且安全。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · primitive components：低层组件以 JSX 组合、JavaScript 写交互，粒度低到能组合新界面，又不用每次重建整套 UI 系统。" class="gallery-image" data-flex-basis="580px" data-flex-grow="242" height="666" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-03.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · primitive components：低层组件以 JSX 组合、JavaScript 写交互，粒度低到能组合新界面，又不用每次重建整套 UI 系统。&lt;/em&gt;&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：primitive components 指最基础的那层组件，类似积木里的基本块。模型不调用现成整页模板，而是用基本块现场组合界面。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h3 id="表达范围的两个演示"&gt;&lt;a href="#%e8%a1%a8%e8%be%be%e8%8c%83%e5%9b%b4%e7%9a%84%e4%b8%a4%e4%b8%aa%e6%bc%94%e7%a4%ba" class="header-anchor"&gt;&lt;/a&gt;表达范围的两个演示
+&lt;/h3&gt;&lt;p&gt;原文用两个演示说明表达范围。一是手表尺寸测量：图解、数据表，加上不同尺寸戴在手上的效果图。二是海岸日落方位随季节的变化：图解加滑杆模拟，地球轴倾角 23.4°，日落方位全年变化约 60°，拖动滑杆即可查看不同日期的方位。&lt;/p&gt;
+&lt;h2 id="建在模型已经熟悉的语法上"&gt;&lt;a href="#%e5%bb%ba%e5%9c%a8%e6%a8%a1%e5%9e%8b%e5%b7%b2%e7%bb%8f%e7%86%9f%e6%82%89%e7%9a%84%e8%af%ad%e6%b3%95%e4%b8%8a" class="header-anchor"&gt;&lt;/a&gt;建在模型已经熟悉的语法上
+&lt;/h2&gt;&lt;p&gt;格式刻意建在模型预训练阶段已经熟悉的语法上。这样训练时可以把精力放在 taste 和 judgment（品味与判断）上，不用教新语法。团队试过自研语言，最终采用 Markdown、JSX、JavaScript 这套标准；偏离标准只限安全或延迟所必需的地方。格式是 MDX-like 的，配合自研 component library。&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：MDX 是在 Markdown 里嵌 JSX 组件的格式。这里是「MDX-like」：借用同样的写法，组件换成自研的 primitive components。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h3 id="视觉一致性靠组件默认值"&gt;&lt;a href="#%e8%a7%86%e8%a7%89%e4%b8%80%e8%87%b4%e6%80%a7%e9%9d%a0%e7%bb%84%e4%bb%b6%e9%bb%98%e8%ae%a4%e5%80%bc" class="header-anchor"&gt;&lt;/a&gt;视觉一致性靠组件默认值
+&lt;/h3&gt;&lt;p&gt;视觉一致性一部分靠 post-training，大部分靠把 ChatGPT 的风格做进组件默认值：每个组件不带属性也要好看，组合起来也要好看。&lt;/p&gt;
+&lt;p&gt;原因在于生成方式。日常回答几秒内开始流式输出，用户看着模型边写边显示；没有工程师跑一遍调整间距，也没有 tool loop 迭代修改。默认值越完整，模型单次生成要做对的决定越少，消耗的 token 也越少。&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：post-training 指预训练之后针对具体行为的后续训练；tool loop 指模型调用工具、看结果、再修改的迭代循环。日常回答没有这个循环，界面一次生成就要成立。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h3 id="token-效率"&gt;&lt;a href="#token-%e6%95%88%e7%8e%87" class="header-anchor"&gt;&lt;/a&gt;Token 效率
+&lt;/h3&gt;&lt;p&gt;延迟和算力消耗都随 token 数增长。Markdown 本身省 token、模型又熟悉；强默认值既保住风格又省 token。省下的 token 用在独特的布局或交互上，常见回答则更快。&lt;/p&gt;
+&lt;h2 id="流式输出"&gt;&lt;a href="#%e6%b5%81%e5%bc%8f%e8%be%93%e5%87%ba" class="header-anchor"&gt;&lt;/a&gt;流式输出
+&lt;/h2&gt;&lt;p&gt;流式靠自动闭合 JSX tag 和 Markdown 实现：输出以小块交付，组件和布局写到一半也能先显示。&lt;/p&gt;
+&lt;p&gt;JavaScript 用特殊分隔符分块。控件出现之前先写好最小限度的代码，用户可以先操作已经出现的部分，其余内容继续流式。HTML 做不到这一点：交互代码通常在文档末尾，要等全部写完才能用。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · 流式输出：内容出现与控件可用的时机。Intelligent UI 的控件代码分块先行，用户可先操作已出现的部分。" class="gallery-image" data-flex-basis="478px" data-flex-grow="199" height="808" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-04.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 流式输出：内容出现与控件可用的时机。Intelligent UI 的控件代码分块先行，用户可先操作已出现的部分。&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;超出格式能力时留有兜底：复杂游戏需要 3D 库、和弦探索需要 Web Audio API，这类情况允许内嵌 HTML，并传入 ChatGPT 的共享样式，保持同一条回答内的观感一致。&lt;/p&gt;
+&lt;h2 id="三层-response-stack"&gt;&lt;a href="#%e4%b8%89%e5%b1%82-response-stack" class="header-anchor"&gt;&lt;/a&gt;三层 response stack
+&lt;/h2&gt;&lt;p&gt;整套系统是三层 response stack：server-side compiler 把模型响应编译成 JavaScript program；client runtime 执行 program 并处理交互；platform-native renderers 把输出变成用户看到的界面。原文以一个 Launch 清单（带 checkbox）演示三层如何配合。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · response stack：compiler、runtime、renderer 三层，模型输出经编译、执行，最终渲染为各平台原生界面。" class="gallery-image" data-flex-basis="532px" data-flex-grow="222" height="726" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-05.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · response stack：compiler、runtime、renderer 三层，模型输出经编译、执行，最终渲染为各平台原生界面。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="compiler补全-tag提前启动异步工作"&gt;&lt;a href="#compiler%e8%a1%a5%e5%85%a8-tag%e6%8f%90%e5%89%8d%e5%90%af%e5%8a%a8%e5%bc%82%e6%ad%a5%e5%b7%a5%e4%bd%9c" class="header-anchor"&gt;&lt;/a&gt;Compiler：补全 tag，提前启动异步工作
+&lt;/h3&gt;&lt;p&gt;compiler 让流式输出更快、响应更及时。JSX 的开始 tag 一完整，compiler 就补上隐式的结束 tag，子元素还没写完也能先显示。&lt;/p&gt;
+&lt;p&gt;compiler 还在服务端提前启动异步工作。以图片搜索为例：模型在图片位置写下搜索 query，tag 一完整就开始搜索，模型继续往下写；结果返回后，patch 回原来的位置。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · compiler：开始 tag 完整即补全并显示，图片搜索提前启动，结果返回后 patch 回原位。" class="gallery-image" data-flex-basis="708px" data-flex-grow="295" height="546" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-06.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · compiler：开始 tag 完整即补全并显示，图片搜索提前启动，结果返回后 patch 回原位。&lt;/em&gt;&lt;/p&gt;
+&lt;h3 id="runtimesandbox-隔离与-state-保留"&gt;&lt;a href="#runtimesandbox-%e9%9a%94%e7%a6%bb%e4%b8%8e-state-%e4%bf%9d%e7%95%99" class="header-anchor"&gt;&lt;/a&gt;Runtime：sandbox 隔离与 state 保留
+&lt;/h3&gt;&lt;p&gt;每个客户端内置 JavaScript runtime，执行编译后的 program，维护回答的 local state，处理交互。program 或 state 变化时，custom reconciler 计算出界面变化的部分，发送给 renderer。&lt;/p&gt;
+&lt;p&gt;模型写的代码在隔离的 sandbox 中运行。如果直接运行在 chatgpt.com 页面里，代码会拿到页面权限，能改动回答之外的内容。sandbox 内的代码通过 runtime 向 renderer 发送安全的 UI 更新，通过受限 API 执行动作。&lt;/p&gt;
+&lt;p&gt;流式过程中用户已经改动的 state 要保留：组件的 identity 和 state 跨更新保留，滑杆不会弹回初始值。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="架构图 · runtime：模型代码在 sandbox 中隔离运行，只能经受限 API 向 runtime 和 renderer 发送 UI 更新。" class="gallery-image" data-flex-basis="598px" data-flex-grow="249" height="646" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-07.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;架构图 · runtime：模型代码在 sandbox 中隔离运行，只能经受限 API 向 runtime 和 renderer 发送 UI 更新。&lt;/em&gt;&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：sandbox 是隔离运行环境，里面的代码权限受限；reconciler 负责比较新旧界面、算出需要更新的部分，React 里也有同名机制。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h3 id="renderer移动端渲染为-native-views"&gt;&lt;a href="#renderer%e7%a7%bb%e5%8a%a8%e7%ab%af%e6%b8%b2%e6%9f%93%e4%b8%ba-native-views" class="header-anchor"&gt;&lt;/a&gt;Renderer：移动端渲染为 native views
+&lt;/h3&gt;&lt;p&gt;多数对话从移动端开始。移动端组件渲染为 native views，融入平台的手势、动画、导航、overlay、地图和图片查看器等系统体验。客户端拿到 runtime 的更新，直接在对话内渲染。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · renderer：同一份 runtime 更新在各平台渲染为原生界面，移动端为 native views 并融入系统体验。" class="gallery-image" data-flex-basis="638px" data-flex-grow="266" height="606" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-08.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · renderer：同一份 runtime 更新在各平台渲染为原生界面，移动端为 native views 并融入系统体验。&lt;/em&gt;&lt;/p&gt;
+&lt;h2 id="安全大规模自动-red-teaming"&gt;&lt;a href="#%e5%ae%89%e5%85%a8%e5%a4%a7%e8%a7%84%e6%a8%a1%e8%87%aa%e5%8a%a8-red-teaming" class="header-anchor"&gt;&lt;/a&gt;安全：大规模自动 red-teaming
+&lt;/h2&gt;&lt;p&gt;执行模型生成的代码带来新的安全边界。例如 runtime 里的 fetch 可能把数据发送到 ChatGPT 之外。&lt;/p&gt;
+&lt;p&gt;团队用 Daybreak 模型做大规模自动 red-teaming，包括向自控的 honeypot 端点发送合成数据。成功的攻击逐个加固，直到最强的模型也做不到。尽管能力面变大了，Intelligent UI 仍是测试最充分的代码库之一。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="流程图 · 安全测试：Daybreak 模型自动 red-teaming，honeypot 端点接收外发尝试，成功攻击逐个加固。" class="gallery-image" data-flex-basis="796px" data-flex-grow="331" height="486" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-09.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;流程图 · 安全测试：Daybreak 模型自动 red-teaming，honeypot 端点接收外发尝试，成功攻击逐个加固。&lt;/em&gt;&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：red-teaming 指主动模拟攻击来找漏洞；honeypot 是故意设置的诱饵端点，用来观察数据是否被外发。这里外发的是合成数据，不是真实用户数据。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h2 id="性能critical-path-上的增量-cpu"&gt;&lt;a href="#%e6%80%a7%e8%83%bdcritical-path-%e4%b8%8a%e7%9a%84%e5%a2%9e%e9%87%8f-cpu" class="header-anchor"&gt;&lt;/a&gt;性能：critical path 上的增量 CPU
+&lt;/h2&gt;&lt;p&gt;compiler、runtime、renderer 进入了每条请求的 critical path。早期 load test 中，服务端 CPU 消耗翻倍以上。Codex agents 并行 profiling 各个部分，工程师在几天内落地几十项优化；上线时，增量 CPU 降到个位数百分比的低段。&lt;/p&gt;
+&lt;p&gt;&lt;img alt="原理图 · 性能：三层进入每条请求的 critical path，增量 CPU 从翻倍以上降到个位数百分比低段。" class="gallery-image" data-flex-basis="738px" data-flex-grow="307" height="524" loading="lazy" sizes="(max-width: 767px) calc(100vw - 30px), (max-width: 1023px) 700px, (max-width: 1279px) 950px, 1232px" src="https://tutuge.me/assets/2026/12/21/chatgpt-intelligent-ui-translation/fig-10.png" width="1612"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;原理图 · 性能：三层进入每条请求的 critical path，增量 CPU 从翻倍以上降到个位数百分比低段。&lt;/em&gt;&lt;/p&gt;
+
+ &lt;blockquote&gt;
+ &lt;p&gt;&lt;strong&gt;译者注&lt;/strong&gt;：critical path 指请求处理中决定总耗时的那条必经路径，路径上的每一步都会增加用户等待时间。&lt;/p&gt;
+
+ &lt;/blockquote&gt;
+&lt;h2 id="结尾模型自己设计界面"&gt;&lt;a href="#%e7%bb%93%e5%b0%be%e6%a8%a1%e5%9e%8b%e8%87%aa%e5%b7%b1%e8%ae%be%e8%ae%a1%e7%95%8c%e9%9d%a2" class="header-anchor"&gt;&lt;/a&gt;结尾：模型自己设计界面
+&lt;/h2&gt;&lt;p&gt;软件可以实时适配用户：界面按人、按任务、按交互方式（文本、语音、触摸）定制。&lt;/p&gt;
+&lt;p&gt;产品开发方式随之变化。以前是团队设计好一组界面，供模型选择；现在模型理解意图之后，自己设计界面。投入转向构建和塑造生成界面的系统，教模型设计与工程原则。模型进步，界面随之进步。Intelligent UI 是 interface to AGI 的第一步。&lt;/p&gt;
+&lt;p&gt;原文：Andrew Chen、Ethan Kay，&lt;em&gt;How we built Intelligent UI in ChatGPT&lt;/em&gt;，OpenAI，2026 年 12 月 18 日。&lt;/p&gt;
+&lt;p&gt;&lt;a class="link" href="https://openai.com/index/how-we-built-intelligent-ui" target="_blank" rel="noopener"
+ &gt;https://openai.com/index/how-we-built-intelligent-ui&lt;/a&gt;&lt;/p&gt;</description></item></channel></rss>
